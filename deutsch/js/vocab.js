@@ -70,7 +70,16 @@ function enJudge(value,c){if(accepts(value,c,'en')||enAccept(value,c))return {re
   if(u.length<4)return {res:'wrong'};
   let bd=9;enSet(c).forEach(v=>{v=v.replace(/^to /,'');if(Math.abs(v.length-u.length)<=2&&(u.length>4||[...v].sort().join('')===[...u].sort().join('')))bd=Math.min(bd,dEdit(u,v));});   // 4 letters: only two swapped letters (idae → idea)
   return bd<=(u.length>=10?2:1)?{res:'correct',typo:true}:{res:'wrong'};}
-function deJudge(value,c){if(accepts(value,c,'de'))return {res:'correct'};
+/* Akkusativ (Dec 4): an answer that is right except for one article, where den / einen / keinen is involved, is grammar, not a typo
+   (from your notes: "ich esse eine Döner" → Ich esse einen Döner.) */
+const AKK_ART=new Set(['der','die','das','den','ein','eine','einen','kein','keine','keinen']),AKK_OBJ=new Set(['den','einen','keinen']);
+function akkSlip(value,c){const u=norm(value,1).split(' ');let ex='',got='';
+  aliases(c,'de').some(a=>{const e=norm(a,1).split(' ');if(e.length!==u.length)return false;const d=e.map((w,i)=>i).filter(i=>e[i]!==u[i]);if(d.length!==1)return false;
+    const x=e[d[0]],y=u[d[0]];if(!AKK_ART.has(x)||!AKK_ART.has(y)||!(AKK_OBJ.has(x)||AKK_OBJ.has(y)))return false;ex=x;got=y;return true;});
+  if(!ex)return '';
+  return AKK_OBJ.has(ex)?`Akkusativ: “${ex}”, not “${got}”. A der-word as the object (Wen? Was?) changes: der → den, ein → einen, kein → keinen.`
+    :`“${ex}”, not “${got}”: only der-words change, and only as the object (Akkusativ). die, das and plural stay the same: eine Lampe, ein Buch, keine Bücher.`;}
+function deJudge(value,c){if(accepts(value,c,'de'))return {res:'correct'};const ak=akkSlip(value,c);if(ak)return {res:'wrong',gram:ak};
   const strict=byId('caseStrict').checked,need=byId('articles').checked&&isNoun(c),ART=/^(der|die|das) /,u=norm(value,1,strict),ua=(u.match(ART)||[])[1]||'',ub=u.replace(ART,'');
   if(!ub||vocabulary.some(o=>o.id!==c.id&&aliases(o,'de').some(a=>norm(a,1,strict)===u)))return {res:'wrong'};   // typed another card's German: a real mix-up
   let b=null;aliases(c,'de').forEach(a=>{const n=norm(a,1,strict),aa=(n.match(ART)||[])[1]||'',ab=n.replace(ART,''),d=dEdit(ub,ab);if(!b||d<b.d)b={d,aa,ab,a};});

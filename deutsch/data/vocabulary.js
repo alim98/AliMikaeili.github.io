@@ -246,6 +246,74 @@ add('sentences',[
 ['Das ist kein Problem.','That is no problem.',[],["That's no problem.",'That is not a problem.',"That's not a problem.",'No problem.']],['Ich habe keine Ahnung.','I have no idea.',[],["I've got no idea.",'I have no clue.']],
 ['Das ist ein Stuhl. Das sind zwei Stühle.','That is a chair. Those are two chairs.',[],['This is a chair. These are two chairs.']],['Im Plural ist der Artikel immer die.','In the plural, the article is always die.',[],['In the plural the article is always die.']]
 ]);
+lesson('Dec 4');
+/* ---- Added Dec 4 (worksheet "Im Klassenzimmer / Im Büro" again – those nouns were already here from Nov 26 –,
+        "Akkusativ-Ergänzung verstehen: Dinge kommen und gehen", "Akkusativ-Übung" A + B, own note "ich esse eine duner kabab").
+        Akkusativ drill: 💬 Ask & answer → topic "Akkusativ". Plurals of the new nouns: data/grammar.js (PLURALS). Append only. ---- */
+add('things',[
+['der Plattenspieler','record player',[],['turntable','record-player']],['die Schallplatte','record (vinyl)',['die Platte'],['record','vinyl record','vinyl','LP']],
+['der Kassettenrekorder','cassette recorder',['der Kassettenrecorder'],['cassette player','tape recorder','cassette-recorder']],['die Kassette','cassette (tape)',[],['cassette','tape','cassette tape']],
+['die Schreibmaschine','typewriter',[],['type writer']],['das Telefon','telephone',[],['phone','landline']],['die Wählscheibe','rotary dial (of an old telephone)',[],['rotary dial','dial']],
+['der MP3-Player','MP3 player',['der mp3-Player'],['mp3 player','mp3-player','MP3-player']],['das Smartphone','smartphone',[],['smart phone']],['das Tablet','tablet (computer)',[],['tablet','tablet computer']],
+['die Digitalkamera','digital camera',['die Kamera'],['camera']],['die App','app',[],['application','phone app']],['der E-Reader','e-reader',['der E-Book-Reader'],['ebook reader','e-book reader','ereader']],
+['das Navi','sat nav / GPS (short for Navigationsgerät)',['das Navigationsgerät'],['sat nav','satnav','GPS','navigation system','navigation device']],['das Auto','car',[],['automobile']],['die Bibliothek','library'],
+['das Ding','thing'],['die Dinge','things'],['die Eltern','parents (always plural)',[],['parents']]
+]);
+add('home',[
+['die Wohnung','flat / apartment',[],['flat','apartment']],['das Zimmer','room'],['die Küche','kitchen'],['das Bad','bathroom',['das Badezimmer'],['bathroom','bath']],['das Schlafzimmer','bedroom'],
+['das Arbeitszimmer','study (room for working)',[],['study','office','home office','workroom']],['der Balkon','balcony'],['der Hausmeister','caretaker / janitor',[],['caretaker','janitor','building manager','superintendent']]
+]);
+add('food',[
+['der Döner','doner kebab',['der Dönerkebab','der Döner Kebab','der Döner-Kebab'],['doner','kebab','döner','doner kebab','döner kebab']],['der Salat','salad',[],['lettuce']],['die Pizza','pizza']
+]);
+add('verbs',[
+['brauchen','to need'],['benutzen','to use'],['kaufen','to buy',[],['to purchase']],['suchen','to look for / search',[],['to look for','to search','to search for','to seek']],['bestellen','to order'],
+['holen','to fetch / get',[],['to fetch','to get','to go and get','to pick up']],['telefonieren','to phone / make a call',[],['to phone','to telephone','to call','to make a phone call','to talk on the phone']],
+['skypen','to skype (video call)',[],['to skype','to video call','to video-call']]
+]);
+add('everyday',[
+['früher','in the past / formerly',[],['in the past','formerly','earlier','before','in the old days']],['altmodisch','old-fashioned',[],['old fashioned','outdated']],
+['ein bisschen','a bit / a little',[],['a bit','a little','a little bit','slightly']],['es gibt','there is / there are',[],['there is','there are']],['sogar','even'],['noch','still / yet',[],['still','yet']],
+['rot','red'],['für','for'],['mit','with'],['wen','whom (Akkusativ of wer)',['Wen?'],['whom','who','whom?']]
+]);
+add('nouns',[
+['der Akkusativ','accusative (case)',[],['accusative','accusative case']],['der Nominativ','nominative (case)',[],['nominative','nominative case']],['der Artikel','article (der, die, das, ein …)',[],['article']],
+['der Singular','singular'],['der Plural','plural'],['die Ergänzung','complement / object (of a verb)',[],['complement','object','addition']],['der Dialog','dialogue',[],['dialog','conversation']]
+]);
+add('articles',[
+['bestimmt','definite (der, die, das)',[],['definite','definite article']],['unbestimmt','indefinite (ein, eine)',[],['indefinite','indefinite article']],
+['einen Döner','a doner kebab – as the object (Ich esse …)',['einen Dönerkebab','einen Döner Kebab'],['a doner kebab','a doner','a kebab']],
+['den Computer','the computer – as the object (Ich brauche …)',[],['the computer']],['keinen E-Reader','no e-reader – as the object (Ich brauche …)',[],['no e-reader','not an e-reader']],
+['eine Schreibmaschine','a typewriter – as the object (Ich habe …)',[],['a typewriter']],['ein Telefon','a telephone – as the object (Ich habe …)',[],['a telephone','a phone']],
+['kein Navi','no sat nav – as the object (Ich habe …)',[],['no sat nav','no GPS','not a sat nav']]
+]);
+add('sentences',[
+['Ich esse einen Döner.','I am eating a doner kebab.',['Ich esse einen Dönerkebab.','Ich esse einen Döner Kebab.'],['I eat a doner kebab.','I am eating a doner.','I am eating a kebab.',"I'm eating a doner kebab."]],
+['Peter möchte einen Döner.','Peter would like a doner kebab.',[],['Peter wants a doner kebab.','Peter would like a doner.','Peter would like a kebab.']],
+['Kennst du eine Deutschlehrerin?','Do you know a (female) German teacher?',[],['Do you know a German teacher?']],['Wir kaufen einen Computer.','We are buying a computer.',[],['We buy a computer.']],
+['Maria sucht einen Bleistift.','Maria is looking for a pencil.',[],['Maria looks for a pencil.','Maria is searching for a pencil.']],
+['Habt ihr ein Arbeitszimmer?','Do you (all) have a study?',[],['Do you have a study?','Do you all have a study?','Do you have an office?']],
+['Die Wohnung hat eine große Küche.','The flat has a big kitchen.',[],['The apartment has a big kitchen.','The flat has a large kitchen.','The apartment has a large kitchen.']],
+['Das Bad hat ein Fenster.','The bathroom has a window.'],['Die Frau bestellt einen Salat.','The woman orders a salad.',[],['The woman is ordering a salad.']],['Das Schlafzimmer hat einen Balkon.','The bedroom has a balcony.'],
+['Ulli sucht eine Lampe für sein Zimmer.','Ulli is looking for a lamp for his room.',[],['Ulli looks for a lamp for his room.']],
+['Ich kaufe das rote Auto.','I am buying the red car.',[],['I buy the red car.',"I'm buying the red car."]],
+['Bitte holen Sie den Hausmeister.','Please fetch the caretaker.',['Holen Sie bitte den Hausmeister.'],['Please get the caretaker.','Please fetch the janitor.','Please get the janitor.']],
+['Bitte lesen Sie den Text.','Please read the text.',['Lesen Sie bitte den Text.']],
+['Bitte sprechen Sie den Dialog.','Please act out the dialogue.',['Sprechen Sie bitte den Dialog.'],['Please speak the dialogue.','Please say the dialogue.','Please read the dialogue aloud.','Please practise the dialogue.']],
+['Findest du die Wohnung schön?','Do you think the flat is nice?',[],['Do you find the flat nice?','Do you like the flat?','Do you think the apartment is nice?','Do you find the apartment nice?']],
+['Lucy sucht die Pestalozzistraße.','Lucy is looking for Pestalozzi Street.',[],['Lucy is looking for Pestalozzistraße.','Lucy looks for Pestalozzi Street.','Lucy is looking for Pestalozzistrasse.']],
+['Wie findest du das Buch?','What do you think of the book?',[],['How do you like the book?','How do you find the book?']],
+['Ich möchte die Pizza mit Salami und Oliven.','I would like the pizza with salami and olives.',[],["I'd like the pizza with salami and olives."]],
+['Am Montag schreiben wir den Test Nummer drei.','On Monday we are writing test number three.',['Wir schreiben am Montag den Test Nummer drei.'],['On Monday we write test number three.','On Monday we are taking test number three.','On Monday we take test number three.']],
+['Ulli kauft die Lampe bei IKEA.','Ulli is buying the lamp at IKEA.',[],['Ulli buys the lamp at IKEA.']],
+['Ich brauche den Computer an der Uni.','I need the computer at uni.',[],['I need the computer at university.','I need the computer at the university.']],
+['Ich habe kein Navi im Auto.',"I don't have a sat nav in the car.",[],['I have no sat nav in the car.','I do not have a sat nav in the car.','I have no GPS in the car.',"I don't have a GPS in the car."]],
+['Ich brauche keinen E-Reader.',"I don't need an e-reader.",[],['I do not need an e-reader.','I need no e-reader.']],
+['Ich bin ein bisschen altmodisch.','I am a bit old-fashioned.',[],["I'm a bit old-fashioned.",'I am a little old-fashioned.','I am a bit old fashioned.']],
+['Meine Eltern hatten das früher.','My parents had that in the past.',[],['My parents used to have that.','My parents had that before.','My parents had that earlier.']],
+['Was brauchst du?','What do you need?'],['Wen suchst du?','Who are you looking for?',[],['Whom are you looking for?','Who are you searching for?']],
+['Im Akkusativ wird der zu den und ein zu einen.','In the accusative, der becomes den and ein becomes einen.',[],['In the accusative der becomes den and ein becomes einen.']]
+]);
 /* ---- end of lessons: keep the lines below last ---- */
 vocabulary.forEach(c=>{let k=0;LESSONS.forEach((L,i)=>{if(Number(c.id)>=L.start)k=i;});c.les=k;});
-const labels={verbs:'Verb',nouns:'Noun',everyday:'Everyday',greetings:'Greeting',pronouns:'Pronoun',numbers:'Number',places:'Place',jobs:'Job',personal:'Personal',leisure:'Uni & free time',articles:'Article',sentences:'Sentence',forms:'Verb form',days:'Days & time',classroom:'Classroom & office'};
+const labels={verbs:'Verb',nouns:'Noun',everyday:'Everyday',greetings:'Greeting',pronouns:'Pronoun',numbers:'Number',places:'Place',jobs:'Job',personal:'Personal',leisure:'Uni & free time',articles:'Article',sentences:'Sentence',forms:'Verb form',days:'Days & time',classroom:'Classroom & office',things:'Things & technology',home:'Home',food:'Food & drink'};

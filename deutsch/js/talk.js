@@ -6,8 +6,8 @@ const TPERS={ich:{s:'ich',i:0,en:'I',dz:'do',poss:'my'},du:{s:'du',i:1,en:'you',
 const TPLAB={ich:'ich',du:'du',er:'er',sie:'sie (she)',wir:'wir',ihr:'ihr',siepl:'sie (they)',Sie:'Sie (formal)'};
 const TWHO={du:'ask a friend (du)',Sie:'ask politely (Sie)',ihr:'ask two friends (ihr)',er:'ask about him (er)',sie:'ask about her (sie)'};
 const TWEN={Was:'What',Wo:'Where',Woher:'Where',Wie:'How'};
-const TWW=new Set(['wer','was','wo','woher','wie','welche','welcher','welches','warum','wann']);
-const TWMEAN={wann:'when',wer:'who (a person)',was:'what (a thing or activity)',wo:'where',woher:'where from',wie:'how',welche:'which',warum:'why'};
+const TWW=new Set(['wer','wen','was','wo','woher','wie','welche','welcher','welches','warum','wann']);
+const TWMEAN={wann:'when',wer:'who (a person)',wen:'whom (a person as the object)',was:'what (a thing or activity)',wo:'where',woher:'where from',wie:'how',welche:'which',warum:'why'};
 const TSUBJ=new Set(['ich','du','er','sie','es','wir','ihr']);
 const TFUNC=new Set(['ein','eine','einen','kein','keine','keinen','der','die','das','den','dem','ich','du','er','sie','es','wir','ihr','mir','dir','und','oder','aber','in','im','aus','an','als','mit','was','wer','wo','wie','woher','ja','nein','nicht']);
 /* sentence machinery */
@@ -40,7 +40,7 @@ out.push({...b,mode:'build',en:1,prompt:P.qen,acc:P.q,sEn:P.qen});
 out.push({...b,mode:'build',en:1,prompt:P.aen,acc:P.a,sEn:P.aen});
 return out;}
 const T_ITEMS=(()=>{const out=[],seen=new Set(),push=it=>{it.key=it.mode+'|'+it.prompt+'|'+it.acc[0];if(seen.has(it.key))return;seen.add(it.key);out.push(it);};
-TPAIRS.forEach((P,i)=>tPairItems(P,'p'+i).forEach(push));tEinPairs().forEach((P,i)=>tPairItems(P,'e'+i).forEach(push));TACTS.forEach(A=>tActItems(A).forEach(push));return out;})();
+TPAIRS.forEach((P,i)=>tPairItems(P,'p'+i).forEach(push));tEinPairs().forEach((P,i)=>tPairItems(P,'e'+i).forEach(push));tAkkPairs().forEach((P,i)=>tPairItems(P,'k'+i).forEach(push));TACTS.forEach(A=>tActItems(A).forEach(push));return out;})();
 const T_FORM={};[...new Set([...vList.map(v=>v.inf),...TACTS.map(a=>a.v)])].forEach(inf=>vConj(inf).forEach(f=>{const k=tk1(f);if(!(k in T_FORM))T_FORM[k]=inf;}));
 const tIsVerb=w=>!!T_FORM[tk1(w)]&&!TSUBJ.has(tk1(w));
 function tVerbHTML(s,sep){const n=tToks(s).length;return tMark(s,(w,k)=>tIsVerb(w)||(sep&&k===n-1&&tk1(w)===tk1(sep))?`<span class="vbx">${esc(w)}</span>`:esc(w));}
@@ -68,7 +68,10 @@ if(it.mode==='answer'){if(has(t,'ich')&&!has(t,'du')&&has(u,'du'))tips.push('Ans
 if(it.mode==='ask'){if(has(t,'du')&&has(u,'ich'))tips.push('You are asking the other person, so use <b>du</b>, not <i>ich</i>.');if(T.slice(1).includes('Sie')&&has(u,'ich'))tips.push('Ask politely with <b>Sie</b>, not <i>ich</i>.');if(has(t,'ihr')&&has(u,'wir'))tips.push('You are asking two friends, so use <b>ihr</b>, not <i>wir</i>.');}
 T.forEach((w,i)=>{if(!tIsVerb(w)||u.includes(t[i]))return;const inf=T_FORM[tk1(w)];const wrong=U.find(x=>tk1(x)!==tk1(w)&&T_FORM[tk1(x)]===inf&&!t.includes(tk2(x)));if(wrong){const si=[i-1,i+1].find(k=>T[k]&&(TSUBJ.has(T[k].toLowerCase())||T[k]==='Sie'));const s=si===undefined?'':si===0&&!(it.parts&&it.parts.p==='Sie')?T[si].toLowerCase():T[si];tips.push(`Verb ending: ${s?`with <b>${esc(s)}</b> `:''}it is <b>${esc(w)}</b>, not <i>${esc(wrong)}</i>.`);}});
 const A=it.act;if(A&&A.sep){const sp=tk1(A.sep);if(u.some(x=>x.startsWith(sp)&&x.length>sp.length+2))tips.push(`<b>${esc(A.sep)}|${esc(A.v)}</b> splits: <b>${esc(vConj(A.v)[0].slice(0,-1))}…</b> takes the normal verb place, and <b>${esc(A.sep)}</b> goes to the very end.`);}
-[['eine','ein'],['keine','kein']].forEach(([f,m])=>{if(has(t,f)&&!has(u,f)&&has(u,m))tips.push(`<b>${f}</b>, not <i>${m}</i>: die-words take ${f}${f==='keine'?' (so does the plural)':''}.`);if(has(t,m)&&!has(u,m)&&has(u,f))tips.push(`<b>${m}</b>, not <i>${f}</i>: der- and das-words take ${m}.`);});
+[['eine','ein'],['keine','kein']].forEach(([f,m])=>{if(has(t,f)&&!has(u,f)&&has(u,m))tips.push(`<b>${f}</b>, not <i>${m}</i>: die-words take ${f}${f==='keine'?' (so does the plural)':''}.`);if(has(t,m)&&!has(u,m)&&has(u,f))tips.push(`<b>${m}</b>, not <i>${f}</i>: das-words take ${m}, and so do der-words as the subject (as the object: ${m}en).`);});
+/* Akkusativ (Dec 4): only der-words change, and only as the object – der → den, ein → einen, kein → keinen */
+[['den',['der','die','das']],['einen',['ein','eine']],['keinen',['kein','keine']]].forEach(([m,nom])=>{const w=nom.find(x=>has(u,x)&&!has(t,x));if(has(t,m)&&!has(u,m)&&w)tips.push(`Akkusativ: <b>${m}</b>, not <i>${w}</i>. A der-word as the object (Wen? Was?) changes: der → den, ein → einen, kein → keinen.`);
+  const r=nom.find(x=>has(t,x)&&!has(u,x));if(has(u,m)&&!has(t,m)&&r)tips.push(`<b>${r}</b>, not <i>${m}</i>: only der-words change, and only as the object. die, das and plural stay the same: eine Lampe, ein Buch, keine Bücher.`);});
 if((has(t,'kein')||has(t,'keine'))&&!has(u,'kein')&&!has(u,'keine')&&has(u,'nicht'))tips.push('Before a noun, “not a” is <b>kein / keine</b>, not <i>nicht ein</i>.');
 const P3=['er','es','sie'],tp=P3.find(p=>has(t,p)&&!has(u,p)),upr=P3.find(p=>has(u,p)&&!has(t,p));if(tp&&upr)tips.push(`Pronoun: <b>${tp}</b>, not <i>${upr}</i>. der → er · das → es · die → sie · plural → sie.`);
 if(TWW.has(t[0])&&TWW.has(u[0])&&t[0]!==u[0])tips.push(`<b>${esc(T[0])}</b> = ${TWMEAN[t[0]]||''}. You wrote <i>${esc(U[0])}</i> = ${TWMEAN[u[0]]||''}.`);
@@ -87,7 +90,7 @@ try{const s=JSON.parse(localStorage.getItem(tKey+'-ui')||'{}');if(['answer','ask
 function tSaveUI(){try{localStorage.setItem(tKey+'-ui',JSON.stringify({mode:tMode,topic:tTopic,en:byId('tShowEn').checked,auto:byId('tAuto').checked,autoAns:byId('tAutoAns').checked}));}catch(e){}}
 function tPool(){if(tTopic==='archived')return T_ITEMS.filter(it=>it.mode===tMode&&inArch('talk',it.key));const L=T_ITEMS.filter(it=>it.mode===tMode&&!inArch('talk',it.key));   // 🗃 archived questions are left out (js/archive.js)
 if(tTopic==='mistakes')return L.filter(it=>tProg.by[it.key]?.last==='bad');if(tTopic==='new')return L.filter(it=>it.les===T_NEWEST);if(tTopic==='all')return L;return L.filter(it=>it.t===tTopic);}
-function tOptions(){const sel=byId('tTopic');const nm=T_ITEMS.filter(it=>it.mode===tMode&&!inArch('talk',it.key)&&tProg.by[it.key]?.last==='bad').length,na=T_ITEMS.filter(it=>it.mode===tMode&&inArch('talk',it.key)).length;const o=[['all','Everything (mixed)'],['new',`🆕 Newest lesson (${T_NEWEST})`],['me','About me – name, country, languages…'],['free','Free time & uni'],['ein','Wer / Was ist das? – ein / kein · er / es / sie'],['people','Other people – ihr, er, sie (Olivia, Noah, Dana …)'],['neg','Saying no – nicht / kein · am liebsten'],['mistakes',`My mistakes (${nm})`]];if(na)o.push(['archived',`🗃 Archived (${na})`]);sel.replaceChildren(...o.map(([v,t])=>{const e=document.createElement('option');e.value=v;e.textContent=t;return e;}));if(!o.some(x=>x[0]===tTopic))tTopic='all';sel.value=tTopic;}
+function tOptions(){const sel=byId('tTopic');const nm=T_ITEMS.filter(it=>it.mode===tMode&&!inArch('talk',it.key)&&tProg.by[it.key]?.last==='bad').length,na=T_ITEMS.filter(it=>it.mode===tMode&&inArch('talk',it.key)).length;const o=[['all','Everything (mixed)'],['new',`🆕 Newest lesson (${T_NEWEST})`],['me','About me – name, country, languages…'],['free','Free time & uni'],['ein','Wer / Was ist das? – ein / kein · er / es / sie'],['people','Other people – ihr, er, sie (Olivia, Noah, Dana …)'],['neg','Saying no – nicht / kein · am liebsten'],['akk','Akkusativ – den / einen / keinen (Wen? Was?)'],['mistakes',`My mistakes (${nm})`]];if(na)o.push(['archived',`🗃 Archived (${na})`]);sel.replaceChildren(...o.map(([v,t])=>{const e=document.createElement('option');e.value=v;e.textContent=t;return e;}));if(!o.some(x=>x[0]===tTopic))tTopic='all';sel.value=tTopic;}
 function tNewRound(){const P=tPool();let q=[];
 if(tTopic==='mistakes')q=shuffle(P.slice()).slice(0,T_ROUND);
 else{const used=new Set();shuffle(P.filter(it=>tProg.by[it.key]?.last==='bad')).forEach(it=>{if(q.length<3&&!used.has(it.g)){q.push(it);used.add(it.g);}});
