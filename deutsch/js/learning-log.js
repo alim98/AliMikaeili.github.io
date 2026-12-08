@@ -27,8 +27,8 @@ const KEY='deutsch-practice-a11-2026-v1';            // same as storeKey in the 
 const LS_EV=KEY+'-events',DBNAME=KEY+'-history',STORE='events';
 const BACKUP_KEY='deutsch-practice-last-backup';      // outside KEY so an import doesn't overwrite it
 const SESSION_GAP=30*60e3,DAYMS=864e5;
-const SECTIONS=['vocab','gender','plural','reading','verbs','talk','days'];
-const SEC={home:{i:'🏠',n:'Home'},vocab:{i:'📚',n:'Vocabulary'},heute:{i:'🎯',n:'Heute'},gender:{i:'🎨',n:'der · die · das'},plural:{i:'👥',n:'Plural'},reading:{i:'📖',n:'Reading'},verbs:{i:'🔁',n:'Verbs'},talk:{i:'💬',n:'Ask & answer'},days:{i:'📅',n:'Wochentage'},stats:{i:'📊',n:'My progress'}};
+const SECTIONS=['vocab','gender','plural','reading','verbs','talk','days','exam'];
+const SEC={home:{i:'🏠',n:'Home'},vocab:{i:'📚',n:'Vocabulary'},heute:{i:'🎯',n:'Heute'},gender:{i:'🎨',n:'der · die · das'},plural:{i:'👥',n:'Plural'},reading:{i:'📖',n:'Reading'},verbs:{i:'🔁',n:'Verbs'},talk:{i:'💬',n:'Ask & answer'},days:{i:'📅',n:'Wochentage'},exam:{i:'📝',n:'Midterm'},stats:{i:'📊',n:'My progress'}};
 const C_OK='#1f9d6a',C_BAD='#b4323f';                 // validated pair (colour-blind safe on white)
 const $=id=>document.getElementById(id);
 const H=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -216,7 +216,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   add({section:secNow(),action:'listen',...(c||{label:(b.getAttribute('aria-label')||b.title||b.textContent||'').replace(/^(Pronounce|Listen to)\s*/,'')})});},true);
 
 /* ---------------- navigation: hash routes, scroll, sticky bar ---------------- */
-const TABS=['home','heute','vocab','gender','plural','reading','verbs','talk','days','stats'];
+const TABS=['home','heute','exam','vocab','gender','plural','reading','verbs','talk','days','stats'];
 let navFirst=true;
 const fromHash=()=>{const m=location.hash.match(/^#\/?([a-z]+)/);return m&&TABS.includes(m[1])?m[1]:null;};
 function navAfter(t){
@@ -283,11 +283,12 @@ function secMetric(s){
     case 'reading':{const k=TEXTS.filter(t=>rdProg[t.id]&&rdProg[t.id].best===t.q.length).length;return {p:k/TEXTS.length,t:`${k} of ${TEXTS.length} texts fully understood`};}
     case 'verbs':{const L=vActive(),k=L.filter(v=>vMastered(v.id)).length;return {p:L.length?k/L.length:0,t:`${k} of ${L.length} verbs mastered`};}
     case 'talk':{const L=T_ITEMS.filter(it=>!inArch('talk',it.key)),k=L.filter(it=>tProg.by[it.key]&&tProg.by[it.key].last!=='bad').length;return {p:L.length?k/L.length:0,t:`${k} of ${L.length} sentences done`};}
+    case 'exam':return window.EXAM?EXAM.metric():{p:0,t:''};
     case 'days':{const s=DAYS.filter((_,i)=>{const r=dProg.by[i];return r&&r.c>=3&&r.w*2<=r.c;}).length;return {p:s/7,t:dProg.total?`${pct(dProg.correct,dProg.total)} correct · ${s} of 7 days strong`:'not started yet'};}
   }
   return {p:0,t:''};
 }
-const SECDESC={vocab:'Translate words and phrases EN ⇄ DE. 8 correct answers in one direction bank it 🏦.',gender:'Choose der, die or das – with the rule behind each noun. 3 in a row = learned.',plural:'The 8 plural forms: pick the pattern, write the plural, or go back to the singular. 3 in a row = learned.',reading:'Short texts made from your own vocabulary. Tap any word to see what it means.',verbs:'Conjugate verbs (ich, du, er …) and rewrite sentences for a new person.',talk:'Answer questions, ask questions and build sentences – where does the verb go?',days:'Montag to Sonntag: short forms, next and previous day, am + day, listening.'};
+const SECDESC={exam:'Midterm (Lektion 1 + 2): drills for every exam topic, a cheat sheet and 100-point mock exams with a predicted score.',vocab:'Translate words and phrases EN ⇄ DE. 8 correct answers in one direction bank it 🏦.',gender:'Choose der, die or das – with the rule behind each noun. 3 in a row = learned.',plural:'The 8 plural forms: pick the pattern, write the plural, or go back to the singular. 3 in a row = learned.',reading:'Short texts made from your own vocabulary. Tap any word to see what it means.',verbs:'Conjugate verbs (ich, du, er …) and rewrite sentences for a new person.',talk:'Answer questions, ask questions and build sentences – where does the verb go?',days:'Montag to Sonntag: short forms, next and previous day, am + day, listening.'};
 
 /* ---------------- shortcuts into the trainers ---------------- */
 function vocabTopic(t){topic=t;byId('category').value=t;setTab('vocab');newRound();}
@@ -317,6 +318,7 @@ function recs(){
   if(wd.length)R.push({p:5,i:'📅',t:'Practice the weekdays you mix up',d:wd.join(', '),go:()=>setTab('days')});
   const vn=vActive().filter(v=>!vMastered(v.id)).length;
   if(vn)R.push({p:4,i:'🔁',t:`${vn} verb${vn>1?'s':''} not mastered yet`,d:'Fill in the whole table twice in a row without a mistake.',go:()=>{setTab('verbs');vSetFilter('new');}});
+  try{const x=window.EXAM&&EXAM.rec();if(x)R.push(x);}catch(e){}
   const nt=TEXTS.find(t=>!rdProg[t.id]||rdProg[t.id].best<t.q.length);
   if(nt)R.push({p:3,i:'📖',t:`Read “${nt.title}”`,d:rdProg[nt.id]?`Best score so far: ${rdProg[nt.id].best} / ${nt.q.length}.`:'A short text made from your own vocabulary.',go:()=>{setTab('reading');rdOpen(nt);}});
   return R.sort((a,b)=>b.p-a.p);

@@ -7,11 +7,12 @@
 <title>Deutsch ⇄ English · A1.1 Practice</title>
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/progress.css">
+<link rel="stylesheet" href="css/exam.css">
 </head>
 <body>
 <div class="layout">
 <header class="top"><div class="brand"><div class="logo">D<span style="color:#a9c2ff">↔</span></div><div><div class="eyebrow">My language lab</div><h1>Deutsch ⇄ English</h1><p class="sub">A1.1 vocabulary · Interactive practice</p></div></div><div class="tag">A1.1 · German</div></header>
-<div id="navSentinel" aria-hidden="true"></div><div class="navwrap" id="navWrap"><nav class="tabs" role="tablist" aria-label="Sections"><button type="button" role="tab" data-tab="home" aria-selected="false" title="Today, what to do next, all sections">🏠 Home</button><button type="button" role="tab" data-tab="heute" aria-selected="false" title="Today's mixed session: reviews, mistakes and a few new things">🎯 Heute</button><span class="tabsep" aria-hidden="true"></span><button type="button" role="tab" data-tab="vocab" aria-selected="true">📚 Vocabulary</button><button type="button" role="tab" data-tab="gender" aria-selected="false">🎨 der · die · das</button><button type="button" role="tab" data-tab="plural" aria-selected="false">👥 Plural</button><button type="button" role="tab" data-tab="reading" aria-selected="false">📖 Reading</button><button type="button" role="tab" data-tab="verbs" aria-selected="false">🔁 Verbs</button><button type="button" role="tab" data-tab="talk" aria-selected="false">💬 Ask &amp; answer</button><button type="button" role="tab" data-tab="days" aria-selected="false">📅 Wochentage</button><span class="tabsep" aria-hidden="true"></span><button type="button" role="tab" data-tab="stats" aria-selected="false" title="Weak spots, typical mistakes, full history, backups">📊 My progress</button></nav></div><div id="tabHome" class="hidden"></div><div id="tabHeute" class="hidden">
+<div id="navSentinel" aria-hidden="true"></div><div class="navwrap" id="navWrap"><nav class="tabs" role="tablist" aria-label="Sections"><button type="button" role="tab" data-tab="home" aria-selected="false" title="Today, what to do next, all sections">🏠 Home</button><button type="button" role="tab" data-tab="heute" aria-selected="false" title="Today's mixed session: reviews, mistakes and a few new things">🎯 Heute</button><button type="button" role="tab" data-tab="exam" aria-selected="false" title="Midterm preparation: drills, cheat sheet and 100-point mock exams">📝 Midterm</button><span class="tabsep" aria-hidden="true"></span><button type="button" role="tab" data-tab="vocab" aria-selected="true">📚 Vocabulary</button><button type="button" role="tab" data-tab="gender" aria-selected="false">🎨 der · die · das</button><button type="button" role="tab" data-tab="plural" aria-selected="false">👥 Plural</button><button type="button" role="tab" data-tab="reading" aria-selected="false">📖 Reading</button><button type="button" role="tab" data-tab="verbs" aria-selected="false">🔁 Verbs</button><button type="button" role="tab" data-tab="talk" aria-selected="false">💬 Ask &amp; answer</button><button type="button" role="tab" data-tab="days" aria-selected="false">📅 Wochentage</button><span class="tabsep" aria-hidden="true"></span><button type="button" role="tab" data-tab="stats" aria-selected="false" title="Weak spots, typical mistakes, full history, backups">📊 My progress</button></nav></div><div id="tabHome" class="hidden"></div><div id="tabHeute" class="hidden">
 <section class="panel hxstart" id="hxStart"></section>
 <section class="panel gcard hxcard hidden" id="hxCard" aria-label="Heute session">
 <div class="meta"><span class="smallcaps" id="hxKind">Heute</span><div class="meta-right"><span class="pill" id="hxStage"></span><span class="pill" id="hxCount"></span></div></div>
@@ -197,6 +198,7 @@
 <div class="mini"><h3 class="sectionhead" style="margin-bottom:9px">Your weekday progress</h3><p class="hintline" id="dStats"></p><div class="dlist" id="dDays"></div><button class="linkbutton" type="button" id="dNew">↻ Start a new round</button><br><button class="linkbutton" type="button" id="dResetBtn" style="color:#a24a57">Reset weekday progress</button></div>
 </aside></div>
 </div>
+<div id="tabExam" class="hidden"></div>
 <div id="tabStats" class="hidden"></div><dialog id="lgDlg" class="lgdlg" aria-label="Details"></dialog>
 <footer class="footer">No login · German pronunciation uses Google Translate's voice (needs internet; falls back to your browser's voice)</footer></div><div class="wpop hidden" id="wpop" role="dialog" aria-label="Word meaning"></div><div class="toast" id="toast" role="status"></div>
 <script>/* fallback: if the learning-log script fails, the trainers keep working */window.LOG=new Proxy({},{get:()=>()=>{}});window.NAV={initial:()=>'vocab',after(){}};window.hEnter=window.sEnter=window.openItem=window.histLink=function(){};</script>
@@ -208,6 +210,7 @@
 <script src="data/reading-texts.js"></script>
 <script src="data/talk.js"></script>
 <script src="data/examples.js"></script>
+<script src="data/exam.js"></script>
 <script src="js/core.js"></script>
 <script src="js/archive.js"></script>
 <script src="js/vocab.js"></script>
@@ -221,6 +224,7 @@
 <script src="js/days.js"></script>
 <script src="js/review.js"></script>
 <script src="js/heute.js"></script>
+<script src="js/exam.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
