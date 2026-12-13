@@ -314,6 +314,15 @@ add('sentences',[
 ['Was brauchst du?','What do you need?'],['Wen suchst du?','Who are you looking for?',[],['Whom are you looking for?','Who are you searching for?']],
 ['Im Akkusativ wird der zu den und ein zu einen.','In the accusative, der becomes den and ein becomes einen.',[],['In the accusative der becomes den and ein becomes einen.']]
 ]);
+/* ---- more accepted English answers (13 Dec: right answers from your history that were marked wrong). Adds no cards. ---- */
+{const alt=(de,en)=>{const c=vocabulary.filter(x=>x.de===de);if(!c.length)console.warn('alt: no card',de);c.forEach(x=>x.enAlt.push(...en));};
+alt('der Wohnort',['place of living','place where you live']);
+alt('die Satzmelodie',['melody of sentence','melody of the sentence','melody of a sentence','sentence intonation']);
+alt('Danke und viele Grüße!',['Thanks and best regards!','Thank you and best regards!','Thanks and kind regards!']);
+alt('Viele Grüße',['best regards','many greetings']);
+alt('das Präsens',['present','the present']);
+alt('die Mensa',['Mensa']);
+alt('Wir gehen in die Mensa.',['We are going to the Mensa.','We go to the Mensa.']);}
 /* ---- end of lessons: keep the lines below last ---- */
 vocabulary.forEach(c=>{let k=0;LESSONS.forEach((L,i)=>{if(Number(c.id)>=L.start)k=i;});c.les=k;});
 const labels={verbs:'Verb',nouns:'Noun',everyday:'Everyday',greetings:'Greeting',pronouns:'Pronoun',numbers:'Number',places:'Place',jobs:'Job',personal:'Personal',leisure:'Uni & free time',articles:'Article',sentences:'Sentence',forms:'Verb form',days:'Days & time',classroom:'Classroom & office',things:'Things & technology',home:'Home',food:'Food & drink'};

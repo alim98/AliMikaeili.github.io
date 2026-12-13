@@ -27,3 +27,24 @@ document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest(
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ins]');if(!b)return;const bar=b.closest('.umbar'),el=bar&&bar.dataset.for?byId(bar.dataset.for):lastIn;if(!el||el.disabled)return;
   const ch=e.shiftKey&&b.dataset.ins!=='ß'?b.dataset.ins.toUpperCase():b.dataset.ins,a=el.selectionStart??el.value.length,z=el.selectionEnd??a;
   el.value=el.value.slice(0,a)+ch+el.value.slice(z);el.focus();el.setSelectionRange(a+ch.length,a+ch.length);el.dispatchEvent(new Event('input',{bubbles:true}));});
+/* PICTURES (data/pictures.js): picFor(german) → {p, art, many, neg} or null.
+   ein / einen / den + noun use the noun's picture, kein … crosses it out, a plural shows the singular's picture twice. */
+const PIC_BODY={},PIC_PL={};
+if(typeof PICS!=='undefined'){Object.keys(PICS).forEach(k=>{const m=k.match(/^(der|die|das) (.+)$/);if(m&&!PIC_BODY[m[2]])PIC_BODY[m[2]]={p:PICS[k],art:m[1]};});
+  if(typeof PLURALS!=='undefined')PLURALS.forEach(([sg,pl])=>{const m=sg.match(/^(?:der|die|das) (.+)$/);if(m)PIC_PL[pl]=m[1];});
+  if(typeof G_SING!=='undefined')Object.entries(G_SING).forEach(([pl,sg])=>{if(!PIC_PL[pl])PIC_PL[pl]=sg;});}
+function picFor(de){if(typeof PICS==='undefined')return null;de=String(de||'').trim();
+  if(PICS[de])return {p:PICS[de],art:(de.match(/^(der|die|das) /)||[])[1]||''};
+  const m=de.match(/^(?:(der|die|das|den|ein|eine|einen|kein|keine|keinen) )?(\p{Lu}[\p{L}-]*)$/u);if(!m)return null;
+  const art=m[1]||'',w=m[2],b=PIC_BODY[w],s=PIC_PL[w]&&PIC_BODY[PIC_PL[w]],neg=/^kein/.test(art);
+  if(s&&(!b||(['die','keine',''].includes(art)&&b.art!=='die')))return {p:s.p,art:'die',many:true,neg};   // a plural: die Stühle, keine Stühle
+  if(b)return {p:b.p,art:/^d/.test(art)&&art!=='den'?art:b.art,neg};
+  return null;}
+/* the picture as a tile. o.tint: colour it by its article (only once the article is no secret) · o.many: show it as a plural · o.cls: extra class */
+function picHTML(de,o={}){const r=de&&typeof de==='object'?de:picFor(de);if(!r)return '';const many=o.many??r.many,tint=o.tint?(o.art||r.art):'';
+  const g=/\.(png|jpe?g|gif|webp|svg|avif)$/i.test(r.p)?`<img class="picg" src="${esc(r.p)}" alt="">`:`<span class="picg">${esc(r.p)}</span>`;
+  return `<span class="pic${many?' many':''}${r.neg?' no':''}${tint?' '+tint:''}${o.cls?' '+o.cls:''}" aria-hidden="true">${many?g+g:g}${r.neg?'<span class="picno">🚫</span>':''}</span>`;}
+/* colour the tile in a slot once the article is known */
+function picTint(slot,art){const t=slot&&slot.querySelector('.pic');if(!t||!art)return;t.classList.remove('der','die','das');t.classList.add(art);}
+/* singular → plural as two tiles (👥 Plural and 🎯 Heute, after the answer) */
+function picPlural(art,sg,pl){const a=picHTML(art+' '+sg,{tint:true}),b=picHTML('die '+pl,{tint:true});return a&&b?a+'<span class="parrow">→</span>'+b:a||b;}

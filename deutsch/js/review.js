@@ -35,7 +35,7 @@ function fPersons(inf){return VIRR[inf]?[0,1,2,3,4,5]:VCHG[inf]?[0,1,2]:[1,2];}
 function parse(k){const i=k.indexOf(':'),t=k.slice(0,i),r=k.slice(i+1);if(t==='v'||t==='f'){const j=r.lastIndexOf(':');return t==='v'?{t,id:r.slice(0,j),dir:r.slice(j+1)}:{t,inf:r.slice(0,j),i:Number(r.slice(j+1))};}return {t,id:r};}
 function baseOf(k){const x=parse(k);return x.t==='f'?(VINF[x.inf]?VINF[x.inf].id:x.inf):x.id;}
 function valid(k){const x=parse(k);switch(x.t){
-  case 'v':return !!vocabulary[Number(x.id)]&&DIRS.includes(x.dir)&&!isArch(x.id);   // 🗃 Archive = no more translation questions
+  case 'v':return !!vocabulary[Number(x.id)]&&DIRS.includes(x.dir)&&!isArch(x.id,x.dir);   // 🗃 archived in that direction = not asked that way
   case 'g':return !!gById[x.id]&&!gById[x.id].plural&&!inArch('gender',x.id);   // 🗃 archived in a trainer = left out (js/archive.js)
   case 'p':return !!P_BY[x.id]&&!inArch('plural',x.id);
   case 'f':return !!VINF[x.inf]&&x.i>=0&&x.i<6&&!inArch('verbs',VINF[x.inf].id);}return false;}
@@ -103,7 +103,7 @@ function keysOf(e){const r=RES[effRes(e)];if(!r||e.action!=='answer')return [];c
 function seed(){const now=Date.now(),put=(k,ivl,dueIn)=>{if(!S[k])S[k]={ivl,ease:2.5,step:ivl?2:0,reps:1,lapses:0,last:now-DAY,due:now+dueIn,prev:0,seed:true};},
   spread=(k,ivl)=>(hash(k)%1000)/1000*ivl*DAY;
   vocabulary.forEach(c=>{const r=progress.byId[c.id];if(!r)return;DIRS.forEach(dir=>{const s=r.d&&r.d[dir],k='v:'+c.id+':'+dir;if(!s||!s.seen&&!s.c)return;
-    if(s.banked)put(k,INTERVALS[s.level||0],Math.max(0,(s.due||now)-now));else if(r.needsReview)put(k,0,0);else if(s.c>0){const ivl=Math.min(1+Math.floor(s.c/2),5);put(k,ivl,spread(k,ivl));}});});
+    if(s.banked)put(k,INTERVALS[s.level||0],Math.max(0,(s.due||now)-now));else if(dNeeds(c.id,dir))put(k,0,0);else if(s.c>0){const ivl=Math.min(1+Math.floor(s.c/2),5);put(k,ivl,spread(k,ivl));}});});
   gNouns.forEach(n=>{const r=gProg.byId[n.id],k='g:'+n.id;if(n.plural||!r||!(r.c+r.w))return;if(r.s>=3)put(k,4,spread(k,4));else if(!r.s&&r.w)put(k,0,0);else put(k,1,spread(k,1));});
   P_ITEMS.forEach(p=>{const r=pProg.by[p.id],k='p:'+p.id;if(!r||!(r.c+r.w))return;if(r.s>=3)put(k,4,spread(k,4));else if(!r.s&&r.w)put(k,0,0);else put(k,1,spread(k,1));});
   vList.forEach(v=>{const r=vProg.byId[v.id];if(!r||!r.c)return;const m=vMastered(v.id);fPersons(v.inf).forEach(i=>{const k='f:'+v.inf+':'+i;if(m)put(k,3,spread(k,3));else put(k,r.p?1:0,r.p?spread(k,1):0);});});}
@@ -152,8 +152,8 @@ function dueList(now){const g=dueGroups(now);return g.fix.concat(g.rev,g.old);}
 function freshUnits(max,skip){const lists=[[],[],[],[],[]],now=Date.now(),has=k=>!!S[k]||skip.has(k),ok=k=>{const s=S[k];return !!s&&s.ivl>0&&(s.ivl>=3||now-s.last>12*36e5);};
   if(!max)return [];
   const words=vocabulary.filter(c=>!isArch(c.id)&&!seenCount(c.id)&&!S['v:'+c.id+':de-en']&&!S['v:'+c.id+':en-de']).sort((a,b)=>b.les-a.les||difficulty(a)-difficulty(b));
-  words.slice(0,max).forEach(c=>lists[0].push({k:'v:'+c.id+':de-en',isNew:true,preview:true}));
-  vocabulary.forEach(c=>{if(lists[1].length<max&&!isArch(c.id)&&ok('v:'+c.id+':de-en')&&!has('v:'+c.id+':en-de'))lists[1].push({k:'v:'+c.id+':en-de',isNew:true});});
+  words.slice(0,max).forEach(c=>lists[0].push({k:'v:'+c.id+':'+(isArch(c.id,'de-en')?'en-de':'de-en'),isNew:true,preview:true}));   // DE → EN archived: start with EN → DE
+  vocabulary.forEach(c=>{if(lists[1].length<max&&!isArch(c.id,'en-de')&&ok('v:'+c.id+':de-en')&&!has('v:'+c.id+':en-de'))lists[1].push({k:'v:'+c.id+':en-de',isNew:true});});
   gNouns.forEach(n=>{if(lists[2].length<max&&!n.plural&&!inArch('gender',n.id)&&!has('g:'+n.id)&&(ok('v:'+n.id+':de-en')||ok('v:'+n.id+':en-de')||(progress.byId[n.id]?.correct||0)>0))lists[2].push({k:'g:'+n.id,isNew:true});});
   P_ITEMS.forEach(p=>{if(lists[3].length<max&&!inArch('plural',p.id)&&!has('p:'+p.id)&&(ok('g:'+p.id)||gLearned(p.id)||inArch('gender',p.id)&&(ok('v:'+p.id+':de-en')||ok('v:'+p.id+':en-de'))))lists[3].push({k:'p:'+p.id,isNew:true});});
   vList.forEach(v=>{if(lists[4].length>=max||inArch('verbs',v.id)||!(ok('v:'+v.id+':de-en')||ok('v:'+v.id+':en-de')||(progress.byId[v.id]?.correct||0)>0))return;

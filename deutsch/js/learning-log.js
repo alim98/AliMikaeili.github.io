@@ -131,7 +131,7 @@ function vocabAnswer(c,dir,result,given,info){
   const target=dir==='en-de'?'de':'en';
   const prev=EV.filter(e=>e.action==='answer'&&e.section==='vocab'&&e.item===c.id);
   let errors,mixed;
-  if(result==='wrong'){const r=vocabErr(given||'',c,target);errors=r.errors;mixed=r.mixed;}else if(result==='almost')errors=[(info&&info.kind)||'almost'];
+  if(result==='wrong'&&info&&info.num)errors=['singular / plural'];else if(result==='wrong'){const r=vocabErr(given||'',c,target);errors=r.errors;mixed=r.mixed;}else if(result==='almost')errors=[(info&&info.kind)||'almost'];
   answer({section:'vocab',mode:dir,item:c.id,label:c.de,prompt:dir==='en-de'?c.en:c.de,given:String(given||'').trim(),expected:target==='de'?c.de:c.en,result,errors,
     details:{topic:labels[c.cat]||c.cat,lesson:(LESSONS[c.les]||{}).label,mixedWith:mixed,strictCaps:$('caseStrict').checked,typo:!!(info&&info.typo)}});
   if(result!=='skipped')pastNote(prev,c);
@@ -245,12 +245,13 @@ function lastBySection(){const m={};EV.forEach(e=>{if(e.action==='answer')m[e.se
 function weakWords(){
   const evBy=groupBy(EV.filter(e=>e.section==='vocab'&&e.action==='answer'&&e.result!=='skipped'),e=>e.item),now=Date.now(),out=[];
   vocabulary.forEach(c=>{
-    if(isArch(c.id))return;const r=progress.byId[c.id];if(!r)return;
-    const cor=r.correct||0,wr=r.wrong||0;if(!wr)return;
-    const evs=evBy[c.id]||[],recentBad=evs.filter(e=>e.ts>now-14*DAYMS&&!isOk(e)).length,last=evs[evs.length-1];
-    let score=(1-(cor+1)/(cor+wr+2))*Math.log2(2+wr)+(r.needsReview?.6:0)+.25*recentBad+(last&&!isOk(last)?.3:0);
-    if(DIRS.every(d=>isBanked(c.id,d))&&!r.needsReview)score*=.4;
-    out.push({c,cor,wr,score,needs:!!r.needsReview,wrongs:topWrongs(evs,3)});
+    const act=DIRS.filter(d=>!isArch(c.id,d));const r=progress.byId[c.id];if(!r||!act.length)return;   // only the directions that are not 🗃 archived
+    const all=evBy[c.id]||[],evs=all.filter(e=>act.includes(e.mode)),ok=e=>{const x=typeof SRS!=='undefined'?SRS.effRes(e):e.result;return x==='correct'||x==='almost';};
+    const cor=all.length?evs.filter(ok).length:r.correct||0,wr=all.length?evs.length-cor:r.wrong||0;if(!wr)return;
+    const needs=act.some(d=>dNeeds(c.id,d)),recentBad=evs.filter(e=>e.ts>now-14*DAYMS&&!ok(e)).length,last=evs[evs.length-1];
+    let score=(1-(cor+1)/(cor+wr+2))*Math.log2(2+wr)+(needs?.6:0)+.25*recentBad+(last&&!ok(last)?.3:0);
+    if(act.every(d=>isBanked(c.id,d))&&!needs)score*=.4;
+    out.push({c,cor,wr,score,needs,dirs:act.filter(d=>dNeeds(c.id,d)||evs.some(e=>e.mode===d&&!ok(e))),wrongs:topWrongs(evs,3)});
   });
   return out.sort((a,b)=>b.score-a.score);
 }
@@ -277,7 +278,7 @@ function lookups(){const m={};EV.forEach(e=>{if(e.action!=='lookup')return;const
 function slowItems(){const g={};EV.forEach(e=>{if(e.action!=='answer'||!isOk(e)||!e.ms||e.ms>300e3||e.section==='reading'||e.mode==='table')return;const k=e.section+'|'+e.item;(g[k]||(g[k]={sec:e.section,item:e.item,label:e.label,prompt:e.prompt,ms:[]})).ms.push(e.ms);});return Object.values(g).filter(x=>x.ms.length>=2).map(x=>({...x,med:median(x.ms)})).sort((a,b)=>b.med-a.med);}
 function secMetric(s){
   switch(s){
-    case 'vocab':{const act=vocabulary.filter(c=>!isArch(c.id));let b=0;act.forEach(c=>DIRS.forEach(d=>{if(isBanked(c.id,d))b++;}));return {p:act.length?b/(2*act.length):0,t:`${b} of ${2*act.length} directions banked`};}
+    case 'vocab':{let n=0,b=0;vocabulary.forEach(c=>DIRS.forEach(d=>{if(isArch(c.id,d))return;n++;if(isBanked(c.id,d))b++;}));return {p:n?b/n:0,t:`${b} of ${n} directions banked`};}
     case 'gender':{const L=gAct(),k=L.filter(n=>gLearned(n.id)).length;return {p:L.length?k/L.length:0,t:`${k} of ${L.length} nouns learned`};}
     case 'plural':{const L=pList(),k=L.filter(p=>pLearned(p.id)).length;return {p:L.length?k/L.length:0,t:`${k} of ${L.length} plurals learned`};}
     case 'reading':{const k=TEXTS.filter(t=>rdProg[t.id]&&rdProg[t.id].best===t.q.length).length;return {p:k/TEXTS.length,t:`${k} of ${TEXTS.length} texts fully understood`};}
@@ -294,11 +295,11 @@ const SECDESC={exam:'Midterm (Lektion 1 + 2): drills for every exam topic, a che
 function vocabTopic(t){topic=t;byId('category').value=t;setTab('vocab');newRound();}
 function practiceList(name,ids){let l=lists.find(x=>x.name===name);if(!l){l={name,ids:[]};lists.push(l);}l.ids=[...new Set(ids.map(String))];saveLists();listOptions();vocabTopic('list:'+name);say(`${name}: ${l.ids.length} word${l.ids.length===1?'':'s'} – saved as a list you can reuse.`);}
 function practiceTalk(){const cnt={};T_ITEMS.forEach(it=>{if(tProg.by[it.key]?.last==='bad'&&!inArch('talk',it.key))cnt[it.mode]=(cnt[it.mode]||0)+1;});const best=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];if(best)tMode=best[0];tTopic='mistakes';tSaveUI();setTab('talk');tOptions();tNewRound();}
-function dueIds(){const ids=[];vocabulary.forEach(c=>{if(!isArch(c.id)&&DIRS.some(d=>isDue(c.id,d)))ids.push(c.id);});return ids;}
+function dueIds(){const ids=[];vocabulary.forEach(c=>{if(DIRS.some(d=>!isArch(c.id,d)&&isDue(c.id,d)))ids.push(c.id);});return ids;}
 function recs(){
   const R=[];
-  const mist=vocabulary.filter(c=>!isArch(c.id)&&progress.byId[c.id]?.needsReview===true).length;
-  if(mist)R.push({p:10,i:'✗',t:`Fix ${mist} vocabulary mistake${mist>1?'s':''}`,d:'Words you got wrong and have not answered correctly since.',go:()=>vocabTopic('mistakes')});
+  const mist=vocabulary.filter(c=>needsFix(c.id)).length;
+  if(mist)R.push({p:10,i:'✗',t:`Fix ${mist} vocabulary mistake${mist>1?'s':''}`,d:'Words you got wrong and have not answered correctly since – in the direction you got them wrong.',go:()=>vocabTopic('mistakes')});
   const due=dueIds();
   if(due.length)R.push({p:9,i:'🏦',t:`${due.length} banked word${due.length>1?'s are':' is'} due for a reminder`,d:'A quick check that you still remember them (spaced repetition).',go:()=>practiceList('🏦 Due reminders',due)});
   const le=lastExport();
@@ -448,7 +449,7 @@ function renderWeak(){
       (MK.length?`<div class="tscroll"><table class="stable"><tr><th>Gaps</th><th class="n">reviews counted</th><th class="n">remembered</th><th>gaps now</th></tr>${MK.map(t=>{const m=TU.mods[t];return `<tr><td>${KN[t]}</td><td class="n">${m.n}</td><td class="n">${m.r==null?'—':pct(Math.round(m.r*m.n),m.n)}</td><td>${mx(m.m)}${m.own?'':' <span class="note" style="display:inline">(from all kinds)</span>'}</td></tr>`;}).join('')}</table></div><p class="note" style="margin:6px 0 12px">Target: remember 85% at review time. More → gaps get longer (up to × 1.3), less → shorter (down to × 0.8). It needs 20 reviews before it changes anything.</p>`:'<p class="note">The gaps start adapting after 20 reviews.</p>')+
       (TU.speed.length?`<div class="tscroll"><table class="stable"><tr><th>Typical thinking time</th><th class="n">right answers timed</th><th class="n">time</th></tr>${TU.speed.map(x=>`<tr><td>${H(x.name)}</td><td class="n">${x.n}</td><td class="n">${fmtSec(x.med)}</td></tr>`).join('')}</table></div><p class="note" style="margin-top:6px">Typing time (about ¼ s per letter) is taken off. Last 30 days: ⚡ <b>${TU.fast}</b> quick · 🐢 <b>${TU.slow}</b> slow, of ${TU.timed} timed right answers. Quick answers get a slightly longer gap, slow ones a shorter one. Goal: under 3 s.</p>`:'<p class="note">Answer speed is used after 8 right answers of a kind.</p>'),'wide'));}}catch(err){console.error(err);}
   const W=weakWords().slice(0,15);
-  C.push(card('📚 Words to focus on','Ranked by mistakes, accuracy and recent errors.',W.length?`<div class="tscroll"><table class="stable"><tr><th>German</th><th>English</th><th class="n">✓</th><th class="n">✗</th><th class="hide-s">What you wrote</th></tr>${W.map(w=>`<tr class="click" data-item="vocab|${w.c.id}"><td><b>${H(w.c.de)}</b>${w.needs?' <span class="res bad" title="On your mistakes list">•</span>':''}</td><td>${H(w.c.en)}</td><td class="n">${w.cor}</td><td class="n">${w.wr}</td><td class="hide-s">${w.wrongs.map(([g,k])=>`<span class="pw">${H(g)}</span>${k>1?'×'+k:''}`).join(' ')||'<span class="note">—</span>'}</td></tr>`).join('')}</table></div><div class="datarow"><button class="primary" type="button" data-act="weak">▶ Practice these ${W.length} words</button></div>`:none('No weak words yet – keep practicing! 🎉'),'wide'));
+  C.push(card('📚 Words to focus on','Ranked by mistakes, accuracy and recent errors.',W.length?`<div class="tscroll"><table class="stable"><tr><th>German</th><th>English</th><th class="n">✓</th><th class="n">✗</th><th class="hide-s">What you wrote</th></tr>${W.map(w=>`<tr class="click" data-item="vocab|${w.c.id}"><td><b>${H(w.c.de)}</b>${w.needs?' <span class="res bad" title="On your mistakes list">•</span>':''}${w.dirs.length===1?` <span class="dtag" title="The direction you get wrong">${DIRNAME[w.dirs[0]]}</span>`:''}</td><td>${H(w.c.en)}</td><td class="n">${w.cor}</td><td class="n">${w.wr}</td><td class="hide-s">${w.wrongs.map(([g,k])=>`<span class="pw">${H(g)}</span>${k>1?'×'+k:''}`).join(' ')||'<span class="note">—</span>'}</td></tr>`).join('')}</table></div><div class="datarow"><button class="primary" type="button" data-act="weak">▶ Practice these ${W.length} words</button></div>`:none('No weak words yet – keep practicing! 🎉'),'wide'));
   const PT=patterns().slice(0,10);
   C.push(card('🧩 Your typical mistakes','What kind of mistake, in every section (from your recorded answers).',PT.length?barRows(PT.map(p=>({l:SEC[p.sec].i+' '+p.cat,v:p.n,s:example(p.last,p.cat)}))):none('No mistakes recorded yet.')));
   const MX=mixups().slice(0,8);
@@ -515,11 +516,11 @@ function openItem(sec,item){
   if(VOCAB_SPACE.includes(sec)&&vocabulary[Number(item)]){
     const c=vocabulary[Number(item)];title=c.de;sub=c.en+' · '+(labels[c.cat]||c.cat)+' · '+((LESSONS[c.les]||{}).label||'');
     const r=progress.byId[c.id];
-    if(r)facts.push(`Vocabulary (all time): seen <b>${seenCount(c.id)}</b>× · ✓ ${r.correct||0} · ✗ ${r.wrong||0}`+DIRS.map(d=>{const s=dstate(c.id,d);return ` · ${DIRNAME[d]}: ${s.banked?'🏦 banked, next reminder '+H(new Date(s.due).toLocaleDateString()):`${s.c||0}/${bankTarget(s)} correct`}`;}).join('')+(r.needsReview?' · <span class="res bad">on your mistakes list</span>':''));
+    if(r)facts.push(`Vocabulary (all time): seen <b>${seenCount(c.id)}</b>× · ✓ ${r.correct||0} · ✗ ${r.wrong||0}`+DIRS.map(d=>{const s=dstate(c.id,d);return ` · ${DIRNAME[d]}: ${isArch(c.id,d)?'🗃 archived':s.banked?'🏦 banked, next reminder '+H(new Date(s.due).toLocaleDateString()):`${s.c||0}/${bankTarget(s)} correct`}${wrongDir(c.id,d)?` · ✗ ${wrongDir(c.id,d)}`:''}${dNeeds(c.id,d)&&!isArch(c.id,d)?' <span class="res bad">open mistake</span>':''}`;}).join(''));
     const g=gProg.byId[c.id];if(g&&(g.c||g.w))facts.push(`der · die · das: ✓ ${g.c} · ✗ ${g.w}${gLearned(c.id)?' · learned':''}`);
     const pp=P_BY[c.id];if(pp){const r=pProg.by[c.id];facts.push(`Plural: die ${H(pp.pl)} (${H(PPAT[pp.n].lab)})`+(r&&(r.c||r.w)?` · ✓ ${r.c} · ✗ ${r.w}${pLearned(c.id)?' · learned':''}`:''));}
     const v=vProg.byId[c.id];if(v&&(v.c))facts.push(`Verb tables: ${v.c} checked · ${v.w} wrong forms${vMastered(c.id)?' · mastered':''}`);
-    if(isArch(c.id))facts.push('🗃 Archived in 📚 Vocabulary: not asked as a translation any more');
+    {const ad=archDirs(c.id);if(ad.length)facts.push(`🗃 Archived in 📚 Vocabulary: ${ad.map(d=>DIRNAME[d]).join(' and ')} not asked any more`);}
     ['gender','plural','verbs'].forEach(x=>{if(inArch(x,c.id))facts.push(`🗃 Archived in ${ARCH_NAME[x]}: ${ARCH_WHAT[x]} ${x==='gender'?'is':'are'} not asked any more`);});
     const inL=lists.filter(l=>l.ids.includes(c.id)).map(l=>l.name);if(inL.length)facts.push('Lists: '+inL.map(H).join(', '));
   }else if(sec==='talk'){const it=T_ITEMS.find(x=>x.key===item);const last=all[all.length-1];title=it?(it.parts?it.acc[0]:it.prompt):(last&&last.prompt)||item;sub=it?`${SEC.talk.n} · ${it.mode}${it.acc?' · answer: '+it.acc[0]:''}`:SEC.talk.n;if(inArch('talk',item))facts.push('🗃 Archived in 💬 Ask & answer: not asked any more');const r=tProg.by[item];if(r)facts.push(`All time: ✓ ${r.c} · ✗ ${r.w} · last result: ${r.last==='bad'?'<span class="res bad">wrong</span>':r.last==='help'?'correct with word tiles':'correct'}`);}
@@ -556,7 +557,7 @@ function reportText(){
   Lr.push(`- Vocabulary: ${progress.total} answers, ${pct(progress.correct,progress.total)} correct · ${secMetric('vocab').t}`);
   SECTIONS.slice(1).forEach(s=>Lr.push(`- ${SEC[s].n}: ${secMetric(s).t}`));
   Lr.push('','## Weakest vocabulary','','| German | English | ✓ | ✗ | Wrong answers given |','|---|---|---:|---:|---|');
-  weakWords().slice(0,25).forEach(w=>Lr.push(`| ${md(w.c.de)} | ${md(w.c.en)} | ${w.cor} | ${w.wr} | ${w.wrongs.map(([g,n])=>md(g)+(n>1?' ×'+n:'')).join(', ')} |`));
+  weakWords().slice(0,25).forEach(w=>Lr.push(`| ${md(w.c.de)}${w.dirs.length===1?' ('+DIRNAME[w.dirs[0]]+')':''} | ${md(w.c.en)} | ${w.cor} | ${w.wr} | ${w.wrongs.map(([g,n])=>md(g)+(n>1?' ×'+n:'')).join(', ')} |`));
   Lr.push('','## Mistake types (recorded answers)','');patterns().slice(0,15).forEach(p=>Lr.push(`- ${SEC[p.sec].n} · ${p.cat}: ${p.n}`+example(p.last,p.cat,false)));
   const MX=mixups().slice(0,10);if(MX.length){Lr.push('','## Words mixed up','');MX.forEach(m=>Lr.push(`- “${m.e.prompt}” → wrote “${m.e.given}” (that is ${m.e.mode==='en-de'?m.x.en:m.x.de}) ×${m.n}`));}
   const GR=genderRules().slice(0,8);if(GR.length){Lr.push('','## der · die · das – rules with mistakes (all time)','');GR.forEach(r=>Lr.push(`- ${r.k}: ✗ ${r.w}, ${pct(r.c,r.c+r.w)} correct`));}
@@ -570,7 +571,7 @@ function reportText(){
     Object.entries({v:'Translations',g:'Articles',p:'Plurals',f:'Verb forms'}).forEach(([t,n])=>{const m=TU.mods[t];if(m.n)Lr.push(`- Gaps for ${n}: × ${m.m.toFixed(2)} (${pct(Math.round(m.r*m.n),m.n)} of the last ${m.n} reviews remembered${m.own?'':'; using all kinds'})`);});
     TU.speed.forEach(x=>Lr.push(`- Typical thinking time, ${x.name.replace(/^\S+ /,'')}: ${fmtSec(x.med)} (${x.n} right answers)`));
     if(TU.timed)Lr.push(`- Last 30 days: ${TU.fast} quick and ${TU.slow} slow of ${TU.timed} timed right answers`);
-    const AR=Object.keys(ARCH_NAME).map(x=>[x,archN(x)]).filter(([,n])=>n),VA=vocabulary.filter(c=>isArch(c.id)).length;if(AR.length||VA)Lr.push('','Archived: '+[VA?`📚 Vocabulary ${VA}`:'',...AR.map(([x,n])=>`${ARCH_NAME[x]} ${n}`)].filter(Boolean).join(' · '));}}catch(err){}
+    const AR=Object.keys(ARCH_NAME).map(x=>[x,archN(x)]).filter(([,n])=>n),VA=vocabulary.reduce((n,c)=>n+archDirs(c.id).length,0);if(AR.length||VA)Lr.push('','Archived: '+[VA?`📚 Vocabulary ${VA} direction${VA===1?'':'s'}`:'',...AR.map(([x,n])=>`${ARCH_NAME[x]} ${n}`)].filter(Boolean).join(' · '));}}catch(err){}
   const VP=verbPersons().filter(p=>p.n);if(VP.length){Lr.push('','## Verbs – mistakes by person','');VP.forEach(p=>Lr.push(`- ${p.p}: ✗ ${p.w} of ${p.n} (${pct(p.n-p.w,p.n)} correct)`));}
   const VF=verbFamilies();if(VF.length)Lr.push('','Verb families with wrong forms (all time): '+VF.map(([k,v])=>`${k} ×${v}`).join(', '));
   const TE=errorCounts('talk');if(TE.length){Lr.push('','## Ask & answer – mistake types','');TE.forEach(([k,v])=>Lr.push(`- ${k}: ${v}`));}

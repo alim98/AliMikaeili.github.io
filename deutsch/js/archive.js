@@ -4,7 +4,7 @@
      plural  👥 Plural            the plural questions of a noun          (id = vocabulary card id)
      verbs   🔁 Verbs             a verb's table, its sentences, its forms (id = vocabulary card id)
      talk    💬 Ask & answer      one question                            (id = the question's key)
-   📚 Vocabulary keeps its own archive for translations (js/vocab.js, key storeKey+'-archived').
+   📚 Vocabulary keeps its own archive for translations, per direction (js/vocab.js, key storeKey+'-archived', entries "id:en-de" / "id:de-en").
    🎯 Heute leaves out whatever is archived in the section a question belongs to; its 🗃 button
    archives the current question there.
    Saved in localStorage storeKey+'-archive' as {section:[ids]}, so every backup includes it.

@@ -21,6 +21,11 @@ let UIDN=0;const uid=()=>'u'+(++UIDN).toString(36);
 function load(){let o={};try{o=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){}
   return {date:o.date||'',rec:o.rec||{},seen:o.seen||{},miss:o.miss||{},mocks:Array.isArray(o.mocks)?o.mocks:[],dur:o.dur??90,guide:!!o.guide};}
 const S=load();
+/* clean-up (13 Dec): a mock exam whose time ran out while the page was closed used to be submitted empty as soon as the
+   Midterm tab opened again (0 / 100 after thousands of “minutes”). Such a mock and the zeros and “missed” marks it left are removed. */
+(()=>{let ch=false;S.mocks=S.mocks.filter(m=>{if(!(m&&m.score===0&&m.mins>=600))return true;ch=true;
+  Object.keys(S.seen).filter(k=>Math.abs(S.seen[k]-m.ts)<5000).forEach(k=>{const a=S.rec[k.split(':')[0]],i=a?a.lastIndexOf(0):-1;if(i>=0)a.splice(i,1);
+    if(S.miss[k]>1)S.miss[k]--;else delete S.miss[k];delete S.seen[k];});return false;});if(ch)save();})();
 function save(){try{const ks=Object.keys(S.seen);if(ks.length>4000){ks.sort((a,b)=>S.seen[a]-S.seen[b]).slice(0,ks.length-3000).forEach(k=>delete S.seen[k]);}
   localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('Could not save your midterm progress – browser storage may be full.');}}
 
@@ -425,10 +430,15 @@ function loadDraft(){try{const d=JSON.parse(localStorage.getItem(DKEY)||'null');
   mItems(M).forEach(it=>{const n=parseInt(String(it.uid).slice(1),36);if(n>UIDN)UIDN=n;});M.parts.forEach(p=>p.secs.forEach(s=>s.blocks.forEach(b=>{const n=parseInt(String(b.id).slice(1),36);if(n>UIDN)UIDN=n;})));}catch(e){M=null;}}
 function left(){return M&&M.dur?M.started+M.dur*60e3-Date.now():null;}
 const fmtT=ms=>{const s=Math.max(0,Math.round(ms/1e3));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
-function startTimer(){clearInterval(timer);timer=setInterval(()=>{if(!M){clearInterval(timer);return;}const l=left(),el=byId('exTime');
+let timerFrom=0;   // when this page started watching the clock
+function startTimer(){clearInterval(timer);timerFrom=Date.now();timer=setInterval(()=>{if(!M){clearInterval(timer);return;}const l=left(),el=byId('exTime');
   if(el)el.textContent=l==null?fmtT(Date.now()-M.started)+' (no limit)':fmtT(l)+' left';if(el&&l!=null)el.classList.toggle('late',l<5*60e3);
   const a=byId('exAnswered');if(a){const its=mItems(M),n=its.filter(it=>String(ANS[it.uid]??'').trim()).length;a.textContent=`${n} / ${its.length} answered`;}
-  if(l!=null&&l<=0){toast('Time is up – your exam has been submitted.');submitMock(true);}},1000);}
+  if(l!=null&&l<=0){if(M.started+M.dur*60e3>=timerFrom-3000){toast('Time is up – your exam has been submitted.');submitMock(true);}else expiredWhileClosed();}},1000);}
+/* the time ran out while the page was closed: never mark it as if you had handed it in empty */
+function expiredWhileClosed(){clearInterval(timer);if(!M)return;const its=mItems(M),n=its.filter(it=>String(ANS[it.uid]??'').trim()).length,day=new Date(M.started).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  if(n&&confirm(`The time for your mock exam from ${day} ran out while the page was closed. You had answered ${n} of ${its.length}. Mark it now? (Cancel = discard it)`)){submitMock(true);return;}
+  M=null;saveDraft();toast(n?'The mock exam was discarded – not marked.':`Your unfinished mock exam from ${day} ran out of time while the page was closed. Nothing was answered, so it was discarded – not marked.`);VIEW='home';render();}
 function vMock(){
   if(!M)return `<section class="panel expanel"><h2>📝 Mock exam – 100 points</h2><p>Like the real midterm: five parts (Hören 10 · Lesen 15 · Wortschatz 15 · Grammatik 40 · Schreiben 20). No corrections until you submit – then every answer is marked with the right solution and the rule. Each audio can be played <b>twice</b>.</p>
 <div class="field" style="max-width:340px"><label class="label" for="exDur">Time limit</label><select id="exDur">${[[60,'60 minutes'],[90,'90 minutes (recommended)'],[120,'120 minutes'],[0,'no limit']].map(([v,l])=>`<option value="${v}"${S.dur===v?' selected':''}>${l}</option>`).join('')}</select></div>
@@ -448,7 +458,7 @@ function submitMock(forced){
   const g={},parts={},topics={};let score=0;
   M.parts.forEach(p=>{let pg=0,pm=0;p.secs.forEach(s=>s.blocks.forEach(b=>b.items.forEach(it=>{const r=grade(it,ANS[it.uid]);g[it.uid]=r;pg+=r.got;pm+=r.max;
     const tt=topics[it.t]||(topics[it.t]=[0,0]);tt[0]+=r.got;tt[1]+=r.max;record(it,r,'mock',ANS[it.uid]);})));parts[p.k]=[pg,pm];score+=pg;});
-  const mins=Math.round((Date.now()-M.started)/60e3);
+  const mins=Math.round(Math.min(Date.now()-M.started,M.dur?M.dur*60e3:Infinity)/60e3);
   S.mocks.push({ts:Date.now(),score:Math.round(score*2)/2,parts,topics,mins});save();
   RES={M,g,score:Math.round(score*2)/2,parts,topics,mins};M=null;saveDraft();VIEW='result';render();window.scrollTo(0,byId('tabExam').offsetTop-80);
 }

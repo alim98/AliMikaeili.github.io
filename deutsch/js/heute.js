@@ -43,16 +43,16 @@ function hxShow(){hxShowCard();const x=HX.q[HX.i],it=hxItem(x),K=HX_KIND[it.t];H
   const st=x.preview?'🆕 new word':x.again?'🔁 again':x.isNew?'🆕 new':{learning:'🌱 learning',review:'📅 review',known:'🏦 known'}[SRS.stage(x.k)]||'';
   byId('hxKind').textContent=K.i+' '+K.n;byId('hxStage').textContent=st;byId('hxCount').textContent=`${HX.i+1} / ${HX.q.length}`;byId('hxFill').style.width=(100*HX.i/HX.q.length)+'%';
   const q=byId('hxQ'),sub=byId('hxSub'),task=byId('hxTask'),form=byId('hxForm'),inp=byId('hxIn'),arts=byId('hxArts'),fb=byId('hxFb');
-  q.className='hxq';sub.textContent='';fb.className='hxfb';fb.innerHTML='';inp.value='';inp.disabled=false;byId('hxCheck').classList.remove('hidden');byId('hxReveal').disabled=false;byId('hxReveal').classList.toggle('hidden',!!x.preview);byId('hxNext').disabled=true;byId('hxNext').textContent='Next →';
+  q.className='hxq';sub.textContent='';const pic=byId('hxPic');pic.innerHTML='';fb.className='hxfb';fb.innerHTML='';inp.value='';inp.disabled=false;byId('hxCheck').classList.remove('hidden');byId('hxReveal').disabled=false;byId('hxReveal').classList.toggle('hidden',!!x.preview);byId('hxNext').disabled=true;byId('hxNext').textContent='Next →';
   arts.classList.add('hidden');form.classList.add('hidden');arts.querySelectorAll('.gbtn').forEach(b=>{b.disabled=false;b.classList.remove('right','wrong','dim');});
-  if(x.preview){const c=it.c,m=c.de.match(/^(der|die|das) (.+)$/);task.textContent='🌱 A new word – look at it and say it aloud';q.innerHTML=m?artSpan(m[1],m[2]):esc(c.de);sub.textContent=c.en;
+  if(x.preview){const c=it.c,m=c.de.match(/^(der|die|das) (.+)$/);task.textContent='🌱 A new word – look at it and say it aloud';q.innerHTML=m?artSpan(m[1],m[2]):esc(c.de);sub.textContent=c.en;pic.innerHTML=picHTML(c.de,{tint:true});
     fb.className='hxfb show pv';fb.innerHTML=hxExtras(c,true);hxWire(fb);byId('hxNext').disabled=false;byId('hxNext').textContent='Got it →';HX.done=true;
     byId('hxKbd').textContent='Enter = got it · it comes back in a few questions';if(byId('autoSay').checked)speak(c.de);setTimeout(()=>byId('hxNext').focus(),40);return;}
   LOG.shown(K.sec);
-  if(it.t==='v'){const c=it.c,de=it.dir==='en-de';task.textContent=de?'Translate into German'+(isNoun(c)&&byId('articles').checked?' – with der / die / das':''):'Translate into English';q.textContent=de?c.en:c.de;q.lang=de?'en':'de';if(!de)q.classList.add('isde');
+  if(it.t==='v'){const c=it.c,de=it.dir==='en-de';task.textContent=de?'Translate into German'+(isNoun(c)&&byId('articles').checked?' – with der / die / das':''):'Translate into English';q.textContent=de?c.en:c.de;q.lang=de?'en':'de';if(de)pic.innerHTML=picHTML(c.de);if(!de)q.classList.add('isde');
     form.classList.remove('hidden');inp.placeholder=de?'Write in German…':'Write in English…';inp.lang=de?'de':'en';}
-  else if(it.t==='g'){task.textContent='Which article?';q.textContent=it.n.word;q.lang='de';sub.textContent=it.n.en;arts.classList.remove('hidden');}
-  else if(it.t==='p'){task.textContent='Write the plural';q.innerHTML=artSpan(it.pl.art,it.pl.sg);q.lang='de';sub.textContent=it.pl.en;form.classList.remove('hidden');inp.placeholder='die …';inp.lang='de';}
+  else if(it.t==='g'){task.textContent='Which article?';q.textContent=it.n.word;pic.innerHTML=picHTML(it.n.art+' '+it.n.word);q.lang='de';sub.textContent=it.n.en;arts.classList.remove('hidden');}
+  else if(it.t==='p'){task.textContent='Write the plural';q.innerHTML=artSpan(it.pl.art,it.pl.sg);pic.innerHTML=picHTML(it.pl.art+' '+it.pl.sg,{tint:true});q.lang='de';sub.textContent=it.pl.en;form.classList.remove('hidden');inp.placeholder='die …';inp.lang='de';}
   else{const v=it.v;task.textContent=`Conjugate: ${v.inf} (${v.en})`;q.innerHTML=`${esc(SRS.PRON[it.i])} <span class="hxgap">…</span>`;q.lang='de';sub.textContent='';form.classList.remove('hidden');inp.placeholder=SRS.PRON[it.i].split(' / ')[0]+' …';inp.lang='de';}
   byId('hxKbd').textContent=it.t==='g'?'Keys 1 = der · 2 = die · 3 = das · Enter = next':'Enter = check · Enter again = next';
   if(it.t!=='g')setTimeout(()=>{if(!HX.done)inp.focus();},40);else document.activeElement?.blur?.();}
@@ -68,7 +68,7 @@ function hxRecord(val,revealed){const {x,it}=HX.cur;HX.done=true;LOG.via('heute'
     const note=vocabScore(c,dir,res);LOG.vocab(c,dir,res,revealed?'':val,j);
     if(res==='almost'&&/article/.test(j.kind)&&gById[c.id]){const g=gRec(c.id);g.w++;g.s=0;gSave();}
     sol=esc(de?c.de:c.en);head=res==='almost'?(/article/.test(j.kind)?'≈ Almost – check the article:':'≈ Almost – small spelling mistake:'):'';
-    more=(res==='almost'&&j.kind==='spelling'?`<div class="hxnote">Your answer: “${esc(val)}” → <span class="vdiff">${diffMark(val.replace(/^(der|die|das) /i,''),String(j.exp||c.de).replace(/^(der|die|das) /,''))}</span></div>`:'')+(j.gram?`<div class="hxnote">${esc(j.gram)}</div>`:'')+(j.typo?'<div class="hxnote">Small typo – counted as correct.</div>':'')+(j.loose?'<div class="hxnote">Right meaning in other words – counted as correct.</div>':'')+(j.syn?`<div class="hxnote">Right – that is also the meaning of <span lang="de">${esc(j.syn.de)}</span>.</div>`:'')+(note?`<div class="hxnote">${esc(note)}</div>`:'')+(de&&!revealed&&res!=='correct'?(t=>t?`<div class="hxnote">✍️ ${t}</div>`:'')(spellTip(val.replace(/^(der|die|das) /i,''),c.de.replace(/^(der|die|das) /,''))):'')+hxExtras(c,true);say=c.de;}
+    more=(res==='almost'&&j.kind==='spelling'?`<div class="hxnote">Your answer: “${esc(val)}” → <span class="vdiff">${diffMark(val.replace(/^(der|die|das) /i,''),String(j.exp||c.de).replace(/^(der|die|das) /,''))}</span></div>`:'')+(j.gram?`<div class="hxnote">${esc(j.gram)}</div>`:'')+(j.typo?'<div class="hxnote">Small typo – counted as correct.</div>':'')+(j.numNote?`<div class="hxnote">${esc(j.numNote)}</div>`:'')+(j.loose?'<div class="hxnote">Right meaning in other words – counted as correct.</div>':'')+(j.syn?`<div class="hxnote">Right – that is also the meaning of <span lang="de">${esc(j.syn.de)}</span>.</div>`:'')+(note?`<div class="hxnote">${esc(note)}</div>`:'')+(de&&!revealed&&res!=='correct'?(t=>t?`<div class="hxnote">✍️ ${t}</div>`:'')(spellTip(val.replace(/^(der|die|das) /i,''),c.de.replace(/^(der|die|das) /,''))):'')+hxExtras(c,true);say=c.de;}
   else if(it.t==='g'){const n=it.n,ok=!revealed&&n.ok.includes(val);res=ok?'correct':revealed?'revealed':'wrong';gScore(n,revealed?'':val,ok);
     document.querySelectorAll('#hxArts .gbtn').forEach(b=>{b.disabled=true;const a=b.dataset.art;if(n.ok.includes(a))b.classList.add('right');else if(a===val)b.classList.add('wrong');else b.classList.add('dim');});
     sol=artSpan(n.art,n.word);const t=tipHTML(n);more=`<div class="tip ${t.cls}">${t.html}</div>`+(typeof plLine==='function'?plLine(n.id):'');say=n.art+' '+n.word;}
@@ -88,6 +88,9 @@ function hxRecord(val,revealed){const {x,it}=HX.cur;HX.done=true;LOG.via('heute'
   const ok=res==='correct'||res==='almost';HX.st.n++;if(ok)HX.st.ok++;HX.st.seen.add(x.k);
   const fb=byId('hxFb');fb.className='hxfb show '+(res==='correct'?'good':res==='almost'?'almost':'bad');
   fb.innerHTML=`<div class="gres">${head||(res==='correct'?'✓ Right!':revealed?'👁 The answer:':'✗ Not quite – it is:')}</div><div class="hxsol" lang="de">${sol}</div>${more}`;hxWire(fb);
+  try{const P=byId('hxPic');if(it.t==='v'){const r=picFor(it.c.de);if(r){if(it.dir==='en-de')picTint(P,r.art);else fb.insertAdjacentHTML('afterbegin',picHTML(r,{tint:true,cls:'fbpic'}));}}   // 🖼 the picture: coloured now, or (DE → EN) shown now
+    else if(it.t==='g')picTint(P,it.n.art);else if(it.t==='p')P.innerHTML=picPlural(it.pl.art,it.pl.sg,it.pl.pl);
+    fb.insertAdjacentHTML('beforeend',it.t==='v'?(window.ygBtnHTML?ygBtnHTML(it.c.de,'vocab',it.c.id):''):it.t==='g'?(window.ygBtnHTML?ygBtnHTML(it.n.art+' '+it.n.word,'gender',it.n.id):''):it.t==='p'?(window.ygBtnHTML?ygBtnHTML(it.pl.pl,'plural',it.pl.id):''):'');}catch(e){console.error(e);}   // 🎬 YouGlish
   byId('hxIn').disabled=true;byId('hxCheck').classList.add('hidden');byId('hxReveal').disabled=true;byId('hxNext').disabled=false;
   const s=SRS.get(x.k),tries=HX.tries[x.k]=(HX.tries[x.k]||0)+1;        // still learning? it comes back later in this session
   if(s&&s.ivl===0&&tries<3)HX.q.splice(Math.min(HX.i+1+(res==='correct'?5:3),HX.q.length),0,{k:x.k,again:true});
@@ -108,9 +111,9 @@ function hxFinish(){HX.running=false;const st=HX.st,min=Math.max(1,Math.round((D
 <div class="hxgo"><button class="primary" type="button" id="hxMore"${c.due||SRS.plan(10).items.length?'':' disabled'}>▶ 10 more</button><button class="secondary" type="button" id="hxHome">🏠 Back to Home</button></div>`;
   byId('hxMore').addEventListener('click',()=>{HX.size=10;hxStart();HX.size=JSON.parse(localStorage.getItem(hxKey)||'{"size":20}').size||20;});byId('hxHome').addEventListener('click',()=>setTab('home'));}
 /* 🗃 archive the current question in the section it comes from:
-   translation → 📚 Vocabulary · article → 🎨 der · die · das · plural → 👥 Plural · verb form → the verb in 🔁 Verbs */
+   translation → 📚 Vocabulary, only in the direction it was asked · article → 🎨 der · die · das · plural → 👥 Plural · verb form → the verb in 🔁 Verbs */
 function hxArchive(){if(!HX.running||!HX.cur)return;const {it}=HX.cur;let lab,where;
-  if(it.t==='v'){setArchived(it.c.id,true);lab=it.c.de;where='📚 Vocabulary (translation only)';}
+  if(it.t==='v'){setArchived(it.c.id,true,[it.dir]);lab=it.c.de;where=`📚 Vocabulary for ${DIRNAME[it.dir]} only`+(isArch(it.c.id,DIRS.find(d=>d!==it.dir))?'':` (${DIRNAME[DIRS.find(d=>d!==it.dir)]} is still practised)`);}
   else if(it.t==='g'){lab=it.n.art+' '+it.n.word;setArch('gender',it.n.id,true,lab);where=ARCH_NAME.gender;}
   else if(it.t==='p'){lab=it.pl.art+' '+it.pl.sg;setArch('plural',it.pl.id,true,lab);where=ARCH_NAME.plural;}
   else{lab=it.v.inf;setArch('verbs',it.v.id,true,lab);where=ARCH_NAME.verbs+' (all its forms)';}

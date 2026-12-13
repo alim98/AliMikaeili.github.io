@@ -99,3 +99,29 @@
 .umbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.umbar button{min-width:36px;padding:4px 10px;border:1.5px solid #d5dcea;border-radius:9px;background:#fff;font-weight:800;font-size:15px;color:#33415c;cursor:pointer}.umbar button:hover{border-color:var(--blue);color:var(--blue)}.umtip{font-size:11px;color:#97a2b6}
 @media (max-width:560px){.umtip{display:none}}
 form:has(input[lang="en"]) .umbar{display:none}
+/* 🖼 PICTURES (data/pictures.js): a tile above the word; it takes the article's colour once the article is known */
+.picslot{display:flex;justify-content:center;align-items:center;gap:12px;margin:18px 0 0}.picslot:empty{display:none}
+.picslot:not(:empty)+.word{margin-top:12px}.picslot:not(:empty)+.gword{margin-top:12px}.picslot:not(:empty)+.hxq{margin-top:10px}.picslot:not(:empty)+.vpde{margin-top:8px}
+#gPic:not(:empty),#pPic:not(:empty){margin-top:28px}
+.pic{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:96px;height:96px;padding:0 14px;box-sizing:border-box;border-radius:28px;background:#f3f5fa;border:2px solid #e6eaf2;font-size:58px;line-height:1;transition:background .35s,border-color .35s;user-select:none}
+.picg{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-style:normal;font-weight:400;letter-spacing:0}
+img.picg{height:70px;width:auto;max-width:180px;object-fit:contain;border-radius:12px}
+.pic.many .picg+.picg{margin-left:-.28em;transform:translate(0,.14em)}.pic.many .picg:first-child{transform:translate(0,-.1em)}
+.pic.no .picno{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:1.25em;opacity:.8}
+.pic.der{background:var(--derbg);border-color:var(--der)}.pic.die{background:var(--diebg);border-color:var(--die)}.pic.das{background:var(--dasbg);border-color:var(--das)}
+.picslot .parrow{font-size:26px}
+.pic.fbpic{float:right;min-width:62px;height:62px;padding:0 9px;font-size:36px;border-radius:18px;margin:0 0 6px 12px}.pic.fbpic img.picg{height:44px}
+.hxfb .pic.fbpic{margin-top:2px}
+.pic.mini{min-width:0;height:auto;padding:0;border:0;border-radius:0;background:none;font-size:15px;margin-right:6px;vertical-align:-1px}.pic.mini img.picg{height:18px;border-radius:3px}.pic.mini .picno{font-size:1em}
+@media(max-width:560px){.pic{min-width:78px;height:78px;font-size:46px;border-radius:22px;padding:0 10px}img.picg{height:56px}}
+/* 🎬 YOUGLISH window (js/youglish.js) */
+.ygpop{position:fixed;inset:0;z-index:80;background:rgba(18,28,50,.48);display:flex;align-items:center;justify-content:center;padding:12px}
+.ygbox{background:#fff;border-radius:20px;box-shadow:0 24px 70px rgba(21,37,76,.32);width:min(620px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:16px 18px 12px}
+.yghead{display:flex;align-items:center;gap:10px;margin-bottom:10px}.yghead h3{margin:0;font-size:19px;flex:1;letter-spacing:-.3px}.yghead small{font-size:13px;color:var(--muted);font-weight:600}
+.ygclose{border:none;background:#f1f4fa;color:#52607a;border-radius:10px;width:36px;height:36px;font-size:16px;font-weight:800;cursor:pointer;flex:none}.ygclose:hover{background:#e4e9f3}
+.ygwrap{display:flex;justify-content:center;min-height:200px}
+.ygcount{font-size:13px;color:var(--muted);text-align:center;margin:8px 0 4px;min-height:20px}
+.ygfoot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;font-size:11px;color:#97a2b6;border-top:1px solid var(--line);padding-top:8px;margin-top:6px}.ygfoot a{color:inherit}.ygfoot a#ygLink{color:var(--blue);font-weight:800;font-size:12px}
+.ygline{display:block;margin:10px auto 0;font-size:13px;text-align:center}
+.cc.fix{color:var(--red);font-weight:800}
+.dtag{display:inline-block;font-size:10px;font-weight:800;color:#64728b;background:#f1f4fa;border-radius:99px;padding:1px 7px;vertical-align:1px;white-space:nowrap}

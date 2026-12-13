@@ -82,6 +82,7 @@ if(empty){pCur=null;byId('pEmptyDesc').textContent=pFilter==='archived'?'Nothing
 pCur=P_BY[pQueue[pIdx]];pDone=false;pHintLv=0;const p=pCur,sing=pMode==='sing';
 byId('pTask').textContent=`${P_MODES[pMode]} · card ${pIdx+1} of ${pQueue.length}`;
 const w=byId('pWord');w.className='gword';w.innerHTML=sing?`<b class="art-die">die</b> ${esc(p.pl)} <span class="pltag">plural</span>`:artSpan(p.art,p.sg);
+byId('pPic').innerHTML=sing?picHTML('die '+p.pl):picHTML(p.art+' '+p.sg,{tint:true});   // plural → singular: no colour yet, it would give the article away
 byId('pMeaning').textContent=byId('pShowEn').checked?p.en:'';
 byId('pBtns').classList.toggle('hidden',pMode!=='pattern');document.querySelectorAll('.pbtn').forEach(b=>{b.disabled=false;b.classList.remove('right','wrong','dim');});
 byId('pForm').classList.toggle('hidden',pMode==='pattern');const inp=byId('pIn');inp.value='';inp.disabled=false;inp.placeholder=sing?'der / die / das + singular':'die + plural';
@@ -101,13 +102,13 @@ function lev(a,b){const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j
 function pScore(p,mode,ok,given,expected,result,errors,details){const r=pRec(p.id);pProg.total++;if(ok){pProg.correct++;pProg.streak++;r.c++;r.s++;}else{pProg.streak=0;r.w++;r.s=0;}pSave();LOG.plural(p,mode,given,expected,result,errors,{...details,pattern:PPAT[p.n].lab,singular:p.art+' '+p.sg,plural:'die '+p.pl,meaning:p.en,worksheet:p.sheet});}
 function pFinish(ok,given,expected,result,errors,details,note){
 const p=pCur,was=pLearned(p.id);pDone=true;pScore(p,pMode,ok,given,expected,result,errors,details);if(!ok)pQueue.splice(Math.min(pIdx+4,pQueue.length),0,p.id);
-const w=byId('pWord');w.className='gword pdone';w.innerHTML=`${artSpan(p.art,p.sg)} <span class="parrow">→</span> <b class="art-die">die</b> ${plMark(p)}`;void w.offsetWidth;w.classList.add(ok?'pop':'shake');
+const w=byId('pWord');w.className='gword pdone';w.innerHTML=`${artSpan(p.art,p.sg)} <span class="parrow">→</span> <b class="art-die">die</b> ${plMark(p)}`;byId('pPic').innerHTML=picPlural(p.art,p.sg,p.pl);void w.offsetWidth;w.classList.add(ok?'pop':'shake');
 document.querySelectorAll('.pbtn').forEach(b=>{const k=Number(b.dataset.pat);b.disabled=true;if(k===p.n)b.classList.add('right');else if(!b.classList.contains('wrong'))b.classList.add('dim');});
 byId('pIn').disabled=true;byId('pCheck').classList.add('hidden');byId('pHint').disabled=true;byId('pReveal').disabled=true;
 const t=plTip(p),g=pMode==='sing'&&gById[p.id]?tipHTML(gById[p.id]):null;
 const res=ok?(pLearned(p.id)&&!was?'🎉 Learned! 3 in a row.':'✓ Right!'):result==='revealed'?'👁 The answer:':'✗ Not quite.';
 const fb=byId('pFb');fb.className='gfb show '+(ok?'good':'bad');
-fb.innerHTML=`<div class="gres">${res} <span class="plpat">${esc(PPAT[p.n].lab)}</span> <span class="plname">pattern ${p.n} · ${esc(PPAT[p.n].name)}</span></div>${note?`<div class="plyou">${note}</div>`:''}<div class="tip ${t.cls}">${t.html}</div>${g&&!ok?`<div class="tip ${g.cls}" style="margin-top:8px">${g.html}</div>`:''}`;
+fb.innerHTML=`<div class="gres">${res} <span class="plpat">${esc(PPAT[p.n].lab)}</span> <span class="plname">pattern ${p.n} · ${esc(PPAT[p.n].name)}</span></div>${note?`<div class="plyou">${note}</div>`:''}<div class="tip ${t.cls}">${t.html}</div>${g&&!ok?`<div class="tip ${g.cls}" style="margin-top:8px">${g.html}</div>`:''}${window.ygBtnHTML?ygBtnHTML(p.pl,'plural',p.id):''}`;
 byId('pNext').disabled=false;byId('pNext').focus();pStats();pPill();
 if(byId('pSay').checked)speak(pSay(p));if(ok&&pMode==='pattern'&&byId('pAuto').checked&&!t.cls)pTimer=setTimeout(pNext,1700);renderPWall();}
 function pPick(n){if(pDone||!pCur||pMode!=='pattern')return;const p=pCur,ok=n===p.n;
