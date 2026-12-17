@@ -79,7 +79,11 @@ sel.replaceChildren(...o.map(([v,t])=>{const e=document.createElement('option');
 /* the 📝 Midterm box at the top of the tab: one button per word set, the pressed one is the set being practised */
 function pExamBar(){const L=pList();document.querySelectorAll('[data-pset]').forEach(b=>{const f=b.dataset.pset,s=f==='all'?L:L.filter(P_SETS[f]);b.setAttribute('aria-pressed',String(f===pFilter));b.querySelector('small').textContent=f==='all'?s.length:`${s.filter(p=>pLearned(p.id)).length} / ${s.length}`;});
 const on=pIsMid(pFilter),s=on?L.filter(P_SETS[pFilter]):[],k=s.filter(p=>pLearned(p.id)).length;byId('pExamCount').textContent=on?`${k} of ${s.length} learned`+(k&&k===s.length?' 🎉':''):'';}
-function pNewRound(){const P=pPool();pQueue=shuffle(P.filter(p=>!pLearned(p.id)).map(p=>p.id)).concat(shuffle(P.filter(p=>pLearned(p.id)).map(p=>p.id)));pIdx=0;pShow();}
+/* a round = only the nouns not learned yet (the learned ones come back in 🎯 Heute); when every noun is learned, a review round of all.
+   A noun not learned yet comes back in the same round until it is learned (3 in a row): 4 cards after a mistake, 5 after a right answer. */
+function pNewRound(){const P=pPool(),un=P.filter(p=>!pLearned(p.id));pQueue=shuffle((un.length?un:P).map(p=>p.id));pIdx=0;pShow();}
+function pAgain(id,gap){const next=pQueue.slice(pIdx+1),k=next.filter(x=>x!==id).length;if(k<2){const fill=pPool().map(p=>p.id).filter(x=>x!==id&&!next.includes(x));pQueue.push(...shuffle(fill.filter(x=>pLearned(x))).concat(shuffle(fill.filter(x=>!pLearned(x)))).slice(0,2-k));}   // never twice in a row: a learned noun or two go in between
+pQueue.splice(Math.min(pIdx+gap,pQueue.length),0,id);}
 function pStats(){const mid=pIsMid(pFilter),L=mid?pList().filter(P_SETS[pFilter]):pList(),k=L.filter(p=>pLearned(p.id)).length;byId('pLearned').textContent=`${mid?'📝 Midterm nouns learned':'Learned'} ${k} / ${L.length}`;byId('pFill').style.width=(L.length?100*k/L.length:0)+'%';byId('pAcc').textContent=pProg.total?`Accuracy ${Math.round(100*pProg.correct/pProg.total)}% · ${pProg.total} answers`:'';byId('pStreakPill').textContent=`🔥 ${pProg.streak}`;}
 function pPill(){if(!pCur)return;const r=pProg.by[pCur.id],el=byId('pLearnPill'),on=pLearned(pCur.id);el.textContent=on?'✓ Learned':`${r?.s||0}/${P_LEARN} in a row`;el.className='pill '+(on?'good':pDone&&r&&r.s===0?'bad':'');}
 function pSay(p){return `${p.art} ${p.sg}, die ${p.pl}`;}
@@ -109,7 +113,7 @@ function lev(a,b){const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j
 /* record one plural answer (also used by 🎯 Heute) */
 function pScore(p,mode,ok,given,expected,result,errors,details){const r=pRec(p.id);pProg.total++;if(ok){pProg.correct++;pProg.streak++;r.c++;r.s++;}else{pProg.streak=0;r.w++;r.s=0;}pSave();LOG.plural(p,mode,given,expected,result,errors,{...details,pattern:PPAT[p.n].lab,singular:p.art+' '+p.sg,plural:'die '+p.pl,meaning:p.en,worksheet:p.sheet});}
 function pFinish(ok,given,expected,result,errors,details,note){
-const p=pCur,was=pLearned(p.id);pDone=true;pScore(p,pMode,ok,given,expected,result,errors,details);if(!ok)pQueue.splice(Math.min(pIdx+4,pQueue.length),0,p.id);
+const p=pCur,was=pLearned(p.id);pDone=true;pScore(p,pMode,ok,given,expected,result,errors,details);if(!pLearned(p.id))pAgain(p.id,ok?5:4);
 const w=byId('pWord');w.className='gword pdone';w.innerHTML=`${artSpan(p.art,p.sg)} <span class="parrow">→</span> <b class="art-die">die</b> ${plMark(p)}`;byId('pPic').innerHTML=picPlural(p.art,p.sg,p.pl);void w.offsetWidth;w.classList.add(ok?'pop':'shake');
 document.querySelectorAll('.pbtn').forEach(b=>{const k=Number(b.dataset.pat);b.disabled=true;if(k===p.n)b.classList.add('right');else if(!b.classList.contains('wrong'))b.classList.add('dim');});
 byId('pIn').disabled=true;byId('pCheck').classList.add('hidden');byId('pHint').disabled=true;byId('pReveal').disabled=true;
@@ -145,7 +149,7 @@ return {ok,errors:ok?undefined:errors,det,note,expected:mode==='write'?'die '+p.
 function pCheck(){if(pDone||!pCur)return;const raw=byId('pIn').value.trim().replace(/\s+/g,' ');if(!raw){toast('Type an answer or choose Show answer.');return;}
 const J=plJudge(pCur,pMode,raw);pFinish(J.ok,raw,J.expected,J.ok?'correct':'wrong',J.errors,J.det,J.note);}
 function pReveal(){if(pDone||!pCur)return;const p=pCur;pFinish(false,'',pMode==='write'?'die '+p.pl:pMode==='sing'?p.art+' '+p.sg:PPAT[p.n].lab,'revealed',undefined,{},'');}
-function pNext(){if(!pDone)return;clearTimeout(pTimer);pIdx++;if(pIdx>=pQueue.length){toast('Round done – starting a new one.');pOptions();pNewRound();}else pShow();showTop(byId('pWord'));}
+function pNext(){if(!pDone)return;clearTimeout(pTimer);pIdx++;if(pIdx>=pQueue.length){toast(pPool().some(p=>!pLearned(p.id))?'Round done – the nouns you have not learned yet come again.':'🎉 Every noun here is learned! A review round of all of them.');pOptions();pNewRound();}else pShow();showTop(byId('pWord'));}
 /* 🗃 archive / restore the current noun – only its plural questions, here and in 🎯 Heute */
 function pArchive(){if(!pCur)return;clearTimeout(pTimer);const p=pCur,on=!inArch('plural',p.id),f=pFilter,lab=p.art+' '+p.sg;setArch('plural',p.id,on,lab);archToast('plural',lab,on);
 archDrop(pQueue,pIdx,id=>id===p.id);pOptions();if(pFilter!==f||pIdx>=pQueue.length)pNewRound();else pShow();renderPWall();}
