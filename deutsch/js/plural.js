@@ -24,10 +24,12 @@ return null;}
 function plUml(w){const U={a:'ä',o:'ö',u:'ü',A:'Ä',O:'Ö',U:'Ü'};for(let i=w.length-1;i>=0;i--){const ch=w[i];if(/[äöüÄÖÜie]/.test(ch)&&!(ch==='e'&&i===w.length-1))return null;if(!U[ch])continue;if((ch==='u'||ch==='U')&&/[aA]/.test(w[i-1]||''))return w.slice(0,i-1)+U[w[i-1]]+w.slice(i);if((ch==='u'||ch==='U')&&/[eE]/.test(w[i-1]||''))return null;return w.slice(0,i)+U[ch]+w.slice(i+1);}return null;}
 /* what a pattern would make of the singular (to show why a wrong choice is wrong) */
 function plApply(sg,n){const u=plUml(sg);return {1:sg,2:sg+'s',3:sg+'n',4:sg+(/in$/.test(sg)?'nen':'en'),5:sg+'e',6:u&&u+'e',7:sg+'er',8:u&&u+'er'}[n]||null;}
-const P_ITEMS=(()=>{const out=[],seen=new Set();PLURALS.forEach(([full,pl,tag])=>{const m=full.match(/^(der|die|das) (.+)$/),t=m&&plType(m[2],pl);if(!t){console.warn('Plural trainer: cannot read',full,pl);return;}
+const P_EXAM=new Set(typeof PL_EXAM!=='undefined'?PL_EXAM:[]);   // 📝 midterm nouns of book Lektion 1 + 2 (data/grammar.js)
+const P_ITEMS=(()=>{const out=[],seen=new Set();PLURALS.forEach(([full,pl,tag,en0])=>{const m=full.match(/^(der|die|das) (.+)$/),t=m&&plType(m[2],pl);if(!t){console.warn('Plural trainer: cannot read',full,pl);return;}
 const c=vocabulary.find(v=>v.de===full),id=c?c.id:'pl:'+m[2];if(seen.has(id))return;seen.add(id);
 const arts=new Set([m[1]]);if(c)c.deAlt.forEach(a=>{const x=a.match(/^(der|die|das) (.+)$/);if(x&&x[2]===m[2])arts.add(x[1]);});
-out.push({id,art:m[1],arts:[...arts],sg:m[2],pl,n:t.n,suf:t.suf,en:c?c.en:'',cat:c?c.cat:'',sheet:tag==='ws'});});return out;})();
+out.push({id,art:m[1],arts:[...arts],sg:m[2],pl,n:t.n,suf:t.suf,en:c?c.en:(en0||''),cat:c?c.cat:'',sheet:tag==='ws',book:P_EXAM.has(full)});});
+P_EXAM.forEach(f=>{if(!PLURALS.some(x=>x[0]===f))console.warn('Plural trainer: PL_EXAM noun not in PLURALS',f);});return out;})();
 const P_BY=Object.fromEntries(P_ITEMS.map(p=>[p.id,p]));
 /* the plural as HTML: umlaut and ending marked */
 function plMark(p){const st=p.pl.slice(0,p.pl.length-p.suf.length);let h='';for(let i=0;i<st.length;i++)h+=st[i]!==p.sg[i]?`<span class="pl-uml">${esc(st[i])}</span>`:esc(st[i]);return h+(p.suf?`<span class="pl-end">${esc(p.suf)}</span>`:'');}
@@ -65,14 +67,20 @@ function pLearned(id){return (pProg.by[id]?.s||0)>=P_LEARN;}
 const pOpen=p=>(pProg.by[p.id]?.w||0)>0&&!pLearned(p.id);
 let pQueue=[],pIdx=0,pCur=null,pDone=false,pTimer=null,pHintLv=0;
 function pList(){return P_ITEMS.filter(p=>!inArch('plural',p.id));}   // nouns 🗃 archived here are left out (js/archive.js); 📚 Vocabulary's archive does not touch this trainer
-function pPool(){const f=pFilter,L=pList();if(f==='archived')return P_ITEMS.filter(p=>inArch('plural',p.id));if(f==='new')return L.filter(p=>!pLearned(p.id));if(f==='mistakes')return L.filter(pOpen);if(f==='sheet')return L.filter(p=>p.sheet);if(f.startsWith('pat:'))return L.filter(p=>p.n===Number(f.slice(4)));if(f.startsWith('cat:'))return L.filter(p=>p.cat===f.slice(4));return L;}
+/* 📝 midterm sets: exam = book Lektion 1 + 2 and the class worksheet · exam:book = only the book · sheet = only the worksheet */
+const P_SETS={exam:p=>p.book||p.sheet,'exam:book':p=>p.book,sheet:p=>p.sheet};
+const pIsMid=f=>!!P_SETS[f];
+function pPool(){const f=pFilter,L=pList();if(P_SETS[f])return L.filter(P_SETS[f]);if(f==='archived')return P_ITEMS.filter(p=>inArch('plural',p.id));if(f==='new')return L.filter(p=>!pLearned(p.id));if(f==='mistakes')return L.filter(pOpen);if(f.startsWith('pat:'))return L.filter(p=>p.n===Number(f.slice(4)));if(f.startsWith('cat:'))return L.filter(p=>p.cat===f.slice(4));return L;}
 function pOptions(){const sel=byId('pFilter'),L=pList(),k=f=>L.filter(f).length;
-const o=[['all',`All nouns (${L.length})`],['new',`Not learned yet (${k(p=>!pLearned(p.id))})`],['mistakes',`My mistakes (${k(pOpen)})`],['sheet',`The worksheet “8 Plural Forms” (${k(p=>p.sheet)})`],['cat:classroom',`Classroom & office (${k(p=>p.cat==='classroom')})`]];
+const o=[['all',`All nouns (${L.length})`],['exam',`📝 Midterm: all midterm nouns (${k(P_SETS.exam)})`],['exam:book',`📝 Midterm: book Lektion 1 + 2 (${k(P_SETS['exam:book'])})`],['sheet',`📝 Midterm: class worksheet “8 Plural Forms” (${k(p=>p.sheet)})`],['new',`Not learned yet (${k(p=>!pLearned(p.id))})`],['mistakes',`My mistakes (${k(pOpen)})`],['cat:classroom',`Classroom & office (${k(p=>p.cat==='classroom')})`]];
 for(let n=1;n<=8;n++)o.push(['pat:'+n,`Pattern ${n}: ${PPAT[n].lab} · ${PPAT[n].ex[0]} → die ${PPAT[n].ex[1]} (${k(p=>p.n===n)})`]);
 const na=archN('plural',id=>P_BY[id]);if(na)o.push(['archived',`🗃 Archived (${na})`]);
-sel.replaceChildren(...o.map(([v,t])=>{const e=document.createElement('option');e.value=v;e.textContent=t;return e;}));if(!o.some(x=>x[0]===pFilter))pFilter='all';sel.value=pFilter;}
+sel.replaceChildren(...o.map(([v,t])=>{const e=document.createElement('option');e.value=v;e.textContent=t;return e;}));if(!o.some(x=>x[0]===pFilter))pFilter='all';sel.value=pFilter;pExamBar();}
+/* the 📝 Midterm box at the top of the tab: one button per word set, the pressed one is the set being practised */
+function pExamBar(){const L=pList();document.querySelectorAll('[data-pset]').forEach(b=>{const f=b.dataset.pset,s=f==='all'?L:L.filter(P_SETS[f]);b.setAttribute('aria-pressed',String(f===pFilter));b.querySelector('small').textContent=f==='all'?s.length:`${s.filter(p=>pLearned(p.id)).length} / ${s.length}`;});
+const on=pIsMid(pFilter),s=on?L.filter(P_SETS[pFilter]):[],k=s.filter(p=>pLearned(p.id)).length;byId('pExamCount').textContent=on?`${k} of ${s.length} learned`+(k&&k===s.length?' 🎉':''):'';}
 function pNewRound(){const P=pPool();pQueue=shuffle(P.filter(p=>!pLearned(p.id)).map(p=>p.id)).concat(shuffle(P.filter(p=>pLearned(p.id)).map(p=>p.id)));pIdx=0;pShow();}
-function pStats(){const L=pList(),k=L.filter(p=>pLearned(p.id)).length;byId('pLearned').textContent=`Learned ${k} / ${L.length}`;byId('pFill').style.width=(L.length?100*k/L.length:0)+'%';byId('pAcc').textContent=pProg.total?`Accuracy ${Math.round(100*pProg.correct/pProg.total)}% · ${pProg.total} answers`:'';byId('pStreakPill').textContent=`🔥 ${pProg.streak}`;}
+function pStats(){const mid=pIsMid(pFilter),L=mid?pList().filter(P_SETS[pFilter]):pList(),k=L.filter(p=>pLearned(p.id)).length;byId('pLearned').textContent=`${mid?'📝 Midterm nouns learned':'Learned'} ${k} / ${L.length}`;byId('pFill').style.width=(L.length?100*k/L.length:0)+'%';byId('pAcc').textContent=pProg.total?`Accuracy ${Math.round(100*pProg.correct/pProg.total)}% · ${pProg.total} answers`:'';byId('pStreakPill').textContent=`🔥 ${pProg.streak}`;}
 function pPill(){if(!pCur)return;const r=pProg.by[pCur.id],el=byId('pLearnPill'),on=pLearned(pCur.id);el.textContent=on?'✓ Learned':`${r?.s||0}/${P_LEARN} in a row`;el.className='pill '+(on?'good':pDone&&r&&r.s===0?'bad':'');}
 function pSay(p){return `${p.art} ${p.sg}, die ${p.pl}`;}
 
@@ -109,7 +117,7 @@ const t=plTip(p),g=pMode==='sing'&&gById[p.id]?tipHTML(gById[p.id]):null;
 const res=ok?(pLearned(p.id)&&!was?'🎉 Learned! 3 in a row.':'✓ Right!'):result==='revealed'?'👁 The answer:':'✗ Not quite.';
 const fb=byId('pFb');fb.className='gfb show '+(ok?'good':'bad');
 fb.innerHTML=`<div class="gres">${res} <span class="plpat">${esc(PPAT[p.n].lab)}</span> <span class="plname">pattern ${p.n} · ${esc(PPAT[p.n].name)}</span></div>${note?`<div class="plyou">${note}</div>`:''}<div class="tip ${t.cls}">${t.html}</div>${g&&!ok?`<div class="tip ${g.cls}" style="margin-top:8px">${g.html}</div>`:''}${window.ygBtnHTML?ygBtnHTML(p.pl,'plural',p.id):''}`;
-byId('pNext').disabled=false;byId('pNext').focus();pStats();pPill();
+byId('pNext').disabled=false;byId('pNext').focus({preventScroll:true});pStats();pPill();
 if(byId('pSay').checked)speak(pSay(p));if(ok&&pMode==='pattern'&&byId('pAuto').checked&&!t.cls)pTimer=setTimeout(pNext,1700);renderPWall();}
 function pPick(n){if(pDone||!pCur||pMode!=='pattern')return;const p=pCur,ok=n===p.n;
 document.querySelectorAll('.pbtn').forEach(b=>{if(Number(b.dataset.pat)===n&&!ok)b.classList.add('wrong');});
@@ -142,14 +150,15 @@ function pNext(){if(!pDone)return;clearTimeout(pTimer);pIdx++;if(pIdx>=pQueue.le
 function pArchive(){if(!pCur)return;clearTimeout(pTimer);const p=pCur,on=!inArch('plural',p.id),f=pFilter,lab=p.art+' '+p.sg;setArch('plural',p.id,on,lab);archToast('plural',lab,on);
 archDrop(pQueue,pIdx,id=>id===p.id);pOptions();if(pFilter!==f||pIdx>=pQueue.length)pNewRound();else pShow();renderPWall();}
 function pSetMode(m){if(!P_MODES[m])return;pMode=m;pSaveUI();document.querySelectorAll('[data-pmode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pmode===m)));if(pDone)pNext();else pShow();}
-function pSetFilter(v){pFilter=v;pSaveUI();pOptions();pNewRound();}
-function pEnter(){pOptions();document.querySelectorAll('[data-pmode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pmode===pMode)));if(!pCur)pNewRound();else if(pMode!=='pattern'&&!pDone)setTimeout(()=>byId('pIn').focus(),50);renderPWall();document.activeElement?.blur?.();}
+function pSetFilter(v){pFilter=v;pSaveUI();pOptions();pNewRound();renderPWall();if(pIsMid(v))byId('pLesson').open=false;}
+function pEnter(){if(pIsMid(pFilter))byId('pLesson').open=false;pOptions();document.querySelectorAll('[data-pmode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pmode===pMode)));if(!pCur)pNewRound();else if(pMode!=='pattern'&&!pDone)setTimeout(()=>byId('pIn').focus(),50);renderPWall();document.activeElement?.blur?.();}
 /* the worksheet table: one column per pattern */
-function renderPWall(){if(activeTab!=='plural')return;const root=byId('pWall');root.replaceChildren();const L=P_ITEMS;let k=0,act=0;
+function renderPWall(){if(activeTab!=='plural')return;const root=byId('pWall');root.replaceChildren();const mid=pIsMid(pFilter),L=mid?P_ITEMS.filter(P_SETS[pFilter]):P_ITEMS;let k=0,act=0;
+byId('pWallHead').textContent=mid?'📝 Midterm nouns by plural pattern':'Your nouns by plural pattern';
 for(let n=1;n<=8;n++){const col=document.createElement('div');col.className='pcol';const items=L.filter(p=>p.n===n).sort((a,b)=>a.sg.localeCompare(b.sg,'de'));
 col.innerHTML=`<h3><span class="pnum">${n}</span> ${esc(PPAT[n].lab)} <small>${items.length}</small></h3><p class="ptyp">${esc(PPAT[n].typ)}</p>`;
 items.forEach(p=>{const b=document.createElement('button');b.type='button';const on=pLearned(p.id),ar=inArch('plural',p.id);if(!ar){act++;if(on)k++;}b.className='chip '+p.art+(on?' on':'')+(ar?' arch':'');b.innerHTML=`${esc(p.sg)} → ${plMark(p)}`;b.title=`${p.art} ${p.sg} → die ${p.pl}${p.en?' – '+p.en:''}${ar?' · 🗃 archived':on?' · learned':''}`;b.addEventListener('click',()=>speak(pSay(p)));col.append(b);});root.append(col);}
-byId('pWallCount').textContent=`${k} of ${act} learned`;}
+byId('pWallCount').textContent=`${k} of ${act} learned`;pExamBar();}
 byId('pBtns').innerHTML=PPAT.slice(1).map((P,i)=>`<button type="button" class="pbtn" data-pat="${i+1}" title="${esc(P.name)} – e.g. ${esc(P.ex[0])} → die ${esc(P.ex[1])}">${esc(P.lab)}<small>${i+1} · ${esc(P.name)}</small></button>`).join('');
 document.querySelectorAll('.pbtn').forEach(b=>b.addEventListener('click',()=>pPick(Number(b.dataset.pat))));
 document.querySelectorAll('[data-pmode]').forEach(b=>b.addEventListener('click',()=>pSetMode(b.dataset.pmode)));
@@ -157,6 +166,7 @@ byId('pForm').addEventListener('submit',e=>{e.preventDefault();if(pDone)pNext();
 byId('pNext').addEventListener('click',pNext);byId('pArch').addEventListener('click',pArchive);byId('pHint').addEventListener('click',pHint);byId('pReveal').addEventListener('click',pReveal);
 byId('pSpeak').addEventListener('click',()=>{if(pCur)speak(pDone?pSay(pCur):pMode==='sing'?'die '+pCur.pl:pCur.art+' '+pCur.sg);});
 byId('pFilter').addEventListener('change',e=>pSetFilter(e.target.value));
+document.querySelectorAll('[data-pset]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.pset!==pFilter)pSetFilter(b.dataset.pset);}));
 ['pShowEn','pSay','pAuto'].forEach(k=>byId(k).addEventListener('change',()=>{pSaveUI();if(k==='pShowEn'&&pCur)byId('pMeaning').textContent=byId('pShowEn').checked?pCur.en:'';}));
 byId('pReset').addEventListener('click',()=>{if(!confirm('Reset your plural progress? (The other trainers are not touched.)'))return;pProg={total:0,correct:0,streak:0,by:{}};pSave();pOptions();pNewRound();renderPWall();toast('Plural progress reset.');});
 document.addEventListener('keydown',e=>{if(activeTab!=='plural'||e.metaKey||e.ctrlKey||e.altKey)return;if(e.target.closest&&e.target.closest('input,select,textarea'))return;

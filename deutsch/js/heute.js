@@ -47,7 +47,7 @@ function hxShow(){hxShowCard();const x=HX.q[HX.i],it=hxItem(x),K=HX_KIND[it.t];H
   arts.classList.add('hidden');form.classList.add('hidden');arts.querySelectorAll('.gbtn').forEach(b=>{b.disabled=false;b.classList.remove('right','wrong','dim');});
   if(x.preview){const c=it.c,m=c.de.match(/^(der|die|das) (.+)$/);task.textContent='🌱 A new word – look at it and say it aloud';q.innerHTML=m?artSpan(m[1],m[2]):esc(c.de);sub.textContent=c.en;pic.innerHTML=picHTML(c.de,{tint:true});
     fb.className='hxfb show pv';fb.innerHTML=hxExtras(c,true);hxWire(fb);byId('hxNext').disabled=false;byId('hxNext').textContent='Got it →';HX.done=true;
-    byId('hxKbd').textContent='Enter = got it · it comes back in a few questions';if(byId('autoSay').checked)speak(c.de);setTimeout(()=>byId('hxNext').focus(),40);return;}
+    byId('hxKbd').textContent='Enter = got it · it comes back in a few questions';if(byId('autoSay').checked)speak(c.de);setTimeout(()=>byId('hxNext').focus({preventScroll:true}),40);return;}
   LOG.shown(K.sec);
   if(it.t==='v'){const c=it.c,de=it.dir==='en-de';task.textContent=de?'Translate into German'+(isNoun(c)&&byId('articles').checked?' – with der / die / das':''):'Translate into English';q.textContent=de?c.en:c.de;q.lang=de?'en':'de';if(de)pic.innerHTML=picHTML(c.de);if(!de)q.classList.add('isde');
     form.classList.remove('hidden');inp.placeholder=de?'Write in German…':'Write in English…';inp.lang=de?'de':'en';}
@@ -96,7 +96,7 @@ function hxRecord(val,revealed){const {x,it}=HX.cur;HX.done=true;LOG.via('heute'
   if(s&&s.ivl===0&&tries<3)HX.q.splice(Math.min(HX.i+1+(res==='correct'?5:3),HX.q.length),0,{k:x.k,again:true});
   byId('hxCount').textContent=`${HX.i+1} / ${HX.q.length}`;
   if(say&&byId('autoSay').checked)speak(say);
-  setTimeout(()=>byId('hxNext').focus(),30);}
+  setTimeout(()=>byId('hxNext').focus({preventScroll:true}),30);}
 function hxNext(){if(!HX.running||!HX.done)return;const x=HX.q[HX.i];
   if(x&&x.preview){const c=vocabulary[Number(SRS.parse(x.k).id)],r=progress.byId[c.id]||{correct:0,wrong:0};r.previewed=true;progress.byId[c.id]=r;save();
     LOG.add({section:'vocab',action:'preview',item:c.id,label:c.de,details:{via:'heute'}});HX.q.splice(Math.min(HX.i+4,HX.q.length),0,{k:x.k,isNew:true});}

@@ -146,7 +146,7 @@ h+=`<div class="tnote">${tPatHTML(tType(target))}</div><div class="tnote">↻ Th
 if(byId('tShowEn').checked&&it.sEn&&!it.en)h+=`<div class="tnote">🇬🇧 ${esc(it.sEn)}</div>`;
 fb.innerHTML=h;tSayText=target;LOG.talk(it,val,revealed,m.ok,target);if(byId('tAutoAns').checked)speak(target);
 byId('tIn').disabled=true;byId('tCheck').classList.add('hidden');byId('tNext').classList.remove('hidden');byId('tNext').textContent=tIdx>=tQueue.length-1?'New round ↻':'Next →';byId('tHint').disabled=true;byId('tReveal').disabled=true;byId('tTiles').classList.add('hidden');
-byId('tSay').classList.remove('hidden');byId('tSay').textContent='🔊 Hear the answer';byId('tScore').textContent='✓ '+tRound.ok;byId('tCount').textContent=`${tIdx+1} / ${tQueue.length}`;tStats();byId('tNext').focus();}
+byId('tSay').classList.remove('hidden');byId('tSay').textContent='🔊 Hear the answer';byId('tScore').textContent='✓ '+tRound.ok;byId('tCount').textContent=`${tIdx+1} / ${tQueue.length}`;tStats();byId('tNext').focus({preventScroll:true});}
 function tNext(){if(!tDone)return;tIdx++;if(tIdx>=tQueue.length){toast(`Round done – ${tRound.ok} correct answers. Here's a new round!`);tOptions();tNewRound();}else tShow();showTop(byId('tTask'));}
 function tEnter(){tOptions();document.querySelectorAll('[data-tmode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tmode===tMode)));if(!tCur)tNewRound();else if(!tDone)setTimeout(()=>byId('tIn').focus(),50);}
 document.querySelectorAll('[data-tmode]').forEach(b=>b.addEventListener('click',()=>{tMode=b.dataset.tmode;tSaveUI();document.querySelectorAll('[data-tmode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));tOptions();tNewRound();}));

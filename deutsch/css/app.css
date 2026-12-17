@@ -125,3 +125,9 @@ img.picg{height:70px;width:auto;max-width:180px;object-fit:contain;border-radius
 .ygline{display:block;margin:10px auto 0;font-size:13px;text-align:center}
 .cc.fix{color:var(--red);font-weight:800}
 .dtag{display:inline-block;font-size:10px;font-weight:800;color:#64728b;background:#f1f4fa;border-radius:99px;padding:1px 7px;vertical-align:1px;white-space:nowrap}
+/* 👥 Plural: the 📝 Midterm box at the top of the tab */
+.pexam{padding:18px 24px;margin-bottom:18px;border-left:5px solid #e0a526}.pexam-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.pexam h2{font-size:16px;margin:0}.pexam .hintline{margin:6px 0 12px}
+.pexam-btns{display:flex;flex-wrap:wrap;gap:8px}.pexam-btns button{border:1.5px solid #dae1ed;background:#fff;color:#405472;border-radius:12px;padding:10px 14px;font-weight:800;font-size:13px;display:inline-flex;align-items:center;gap:7px}
+.pexam-btns button:hover{background:#f7f9fe}.pexam-btns button small{font-size:11px;font-weight:750;color:#8591a6}
+.pexam-btns button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}.pexam-btns button[aria-pressed="true"] small{color:#dbe4ff}
+@media(max-width:560px){.pexam{padding:16px 16px}.pexam-btns button{flex:1 1 calc(50% - 8px);justify-content:center;padding:10px 8px;font-size:12px;flex-direction:column;gap:1px}}
