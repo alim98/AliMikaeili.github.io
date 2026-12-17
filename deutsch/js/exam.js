@@ -509,7 +509,7 @@ const xbest=id=>S.ex[id]&&S.ex[id].n?S.ex[id].b:null;
 const PATH=EXS_PATH.map(([t,ids])=>[t,ids.filter(id=>XS[id])]),PATHIDS=PATH.flatMap(p=>p[1]);
 function xNext(){const p=PATHIDS.find(id=>!xok(id));if(p)return p;const nd=XMAIN.find(id=>!xok(id));if(nd)return nd;
   return XMAIN.filter(id=>!xknown(id)&&!XS[id].sh.gen&&xbest(id)<90).sort((a,b)=>xbest(a)-xbest(b))[0]||null;}
-function nextAfter(id){const L=PATHIDS.includes(id)?PATHIDS:XORDER,i=L.indexOf(id);return L.slice(i+1).find(x=>!xok(x))||(L===PATHIDS?xNext():L.slice(i+1).find(x=>!xknown(x)))||null;}
+function nextAfter(id){if(LASTIDS.includes(id)){const r=LASTIDS.slice(LASTIDS.indexOf(id)+1).find(x=>!lastDone(x))||LASTIDS.find(x=>!lastDone(x)&&x!==id);if(r)return r;}const L=PATHIDS.includes(id)?PATHIDS:XORDER,i=L.indexOf(id);return L.slice(i+1).find(x=>!xok(x))||(L===PATHIDS?xNext():L.slice(i+1).find(x=>!xknown(x)))||null;}
 function setKnown(id,on){const st=S.ex[id]||(S.ex[id]={b:0,l:0,n:0,ts:0,w:[]});st.k=!!on;if(on)st.w=[];save();
   try{LOG.add({section:'exam',action:on?'archive':'restore',mode:'exercise',item:'sheet:'+id,label:XS[id].sh.n});}catch(e){}}
 const xFix=()=>XORDER.filter(id=>!xknown(id)&&!XS[id].sh.gen&&S.ex[id]&&S.ex[id].w&&S.ex[id].w.length);
@@ -523,11 +523,41 @@ function knowBtn(id){const k=xknown(id);return `<button type="button" class="exk
 function pathRow(id){const {sh,g}=XS[id],k=xknown(id),b=xbest(id),st=S.ex[id],w=st&&st.w&&!k?st.w.length:0,cls=k?'known':b==null?'':b>=90?'good':b>=70?'mid':'low';
   return `<div class="exsrow ${cls}"><span class="expic" aria-hidden="true">${k?'✓':b==null?'○':b>=90?'✓':'◐'}</span><button type="button" class="exsmain" data-xs="${id}"><span class="exsn" lang="de">${H(sh.n)}</span><small>${g.i} ${H(g.n)}${w?` · <b class="exbad">✗ ${w} to fix</b>`:''}</small></button>
 <span class="exsst">${k?'<small>known</small>':b==null?'':`<b>${b} %</b>`}</span>${knowBtn(id)}</div>`;}
+/* ⏱ the last hour before the exam: a cheat box to read first, then timed steps from the weak spots (EXS_LAST in data/exercises.js) */
+const LASTIDS=typeof EXS_LAST!=='undefined'?EXS_LAST.flatMap(s=>s[3]).filter(id=>XS[id]):[];
+const lastDone=id=>!!(S.ex[id]&&S.ex[id].ts>=LAST_FROM);
+const LASTCHEAT=`<div class="exlastcheat">
+<div><h4>1 · Artikel: Nominativ und Akkusativ</h4><div class="tscroll"><table class="ltab"><tr><th></th><th>der (m)</th><th>das (n)</th><th>die (f)</th><th>die (Plural)</th></tr>
+<tr><th>Nominativ<br><small>Das ist … · … ist neu</small></th><td>der<br>ein<br>kein</td><td>das<br>ein<br>kein</td><td>die<br>eine<br>keine</td><td>die<br>–<br>keine</td></tr>
+<tr><th>Akkusativ<br><small>Ich habe / brauche / suche …</small></th><td><b>den<br>einen<br>keinen</b></td><td>das<br>ein<br>kein</td><td>die<br>eine<br>keine</td><td>die<br>–<br>keine</td></tr></table></div>
+<p>Only <b>der</b> changes. Subject (wer? was?) = Nominativ. After <i>haben, brauchen, suchen, kaufen, möchten, finden, testen, machen, lesen, sehen, spielen</i> = Akkusativ: <i>Der Laptop ist alt. Ich brauche <b>einen</b> Laptop. Ich habe <b>keinen</b> Computer.</i></p>
+<p><b>kein</b> + noun: <i>kein Problem, keine Zeit, keine Bücher</i>. <b>nicht</b> for the rest: <i>Ich tanze nicht. Das ist nicht gut. Ich spiele nicht gern.</i></p></div>
+<div><h4>2 · Plural</h4><p>Article is always <b>die</b> · ein → – · kein → keine: <i>Das ist ein Buch → Das sind Bücher.</i><br>
+<b>der</b> → -e / ¨-e: Berufe, Orte, Kurse, Filme, Freunde, Köche, Bälle, Grüße<br><b>die</b> → -n / -en: Zahlen, Fragen, Sprachen · -in → <b>-innen</b> (double n!): Studentinnen<br>
+<b>das</b> → -e / -er / ¨-er: Programme, Kinder, <b>Wörter, Länder, Bücher, Studienfächer</b><br>-er / -el / -en (der, das): no change: die Lehrer, die Musiker, die Computer<br>
+-s only after -a -i -o -u -y and English words: Hobbys, Partys, Jobs, Laptops, Handys, Fotos, Unis<br>Exceptions: Städte, Namen, Professoren, Herren</p></div>
+<div><h4>3 · Numbers</h4><p>The ones digit first: 23 = drei<b>und</b>zwanzig · 34 = vierunddreißig · 760 = siebenhundertsechzig<br>sech<b>zehn</b>, sieb<b>zehn</b> · zw<b>a</b>nzig, drei<b>ß</b>ig, sech<b>zig</b>, sieb<b>zig</b><br>
+<b>ie</b> = “ee”: s<b>ie</b>ben, v<b>ie</b>r · <b>ei</b> = “eye”: dr<b>ei</b>, zw<b>ei</b>, <b>ei</b>ns · f<b>ü</b>nf, zw<b>ö</b>lf (write the dots!)</p></div>
+<div><h4>4 · Verbs</h4><p><b>sein:</b> bin, bist, ist, sind, <b>seid</b>, sind · <b>haben:</b> habe, hast, hat, haben, habt, haben<br><b>sprechen:</b> spreche, <b>sprichst, spricht</b>, sprechen, <b>sprecht</b>, sprechen<br>
+<b>arbeiten:</b> arbeite, arbeit<b>e</b>st, arbeit<b>e</b>t, arbeiten, arbeit<b>e</b>t · <b>heißen:</b> du heißt<br>Verb in position 2: <i>Ich wohne in Tübingen. Jetzt wohne ich in Tübingen. Wo wohnst du?</i> Ja/Nein-Frage: verb first: <i>Wohnst du in Tübingen?</i></p></div>
+<div><h4>5 · Countries · pronouns</h4><p>aus Deutschland, aus Spanien (no article) · aus <b>der</b> Schweiz, aus <b>der</b> Türkei · aus <b>dem</b> Iran · aus <b>den</b> USA, aus <b>den</b> Niederlanden<br>Spanien → Spanisch · Frankreich → Französisch · England → Englisch · Iran → Persisch<br>
+ich · du · er / sie / es · wir · ihr · sie / Sie · der → <b>er</b>, das → <b>es</b>, die → <b>sie</b>, plural → <b>sie</b></p></div>
+<div><h4>6 · E-mail · writing</h4><p>Formal: <i>Sehr geehrte Frau Hansen, / Sehr geehrter Herr Bauer,</i> … <i>Mit freundlichen Grüßen</i> · <b>Sie, Ihnen, Ihr</b><br>Informal: <i>Liebe Anna, / Lieber Paul, / Hallo Lars,</i> … <i>Viele Grüße / Liebe Grüße</i> · du, dein<br>
+<b>Every noun and the first word with a capital letter</b> · ä ö ü with dots · questions end with “?” · a form: copy the details of the person in the text.</p></div>
+</div>`;
+function vLast(){if(!LASTIDS.length)return '';const tot=EXS_LAST.reduce((a,s)=>a+s[0],0),done=LASTIDS.filter(lastDone).length;
+const btn=id=>{const w=(S.ex[id]&&S.ex[id].w||[]).length,d=lastDone(id);return `<button type="button" class="exlastb${d?' done':''}" ${w&&!d?`data-xw="${id}"`:`data-xs="${id}"`}>${d?'✓ ':''}${H(XS[id].sh.n)}${w&&!d?` <small>only my ${w} mistakes</small>`:''}</button>`;};
+const nx=LASTIDS.find(id=>!lastDone(id));
+return `<section class="panel exlast"><div class="exlast-top"><h2>⏱ The last hour before the exam</h2><b>${done} / ${LASTIDS.length} sheets</b></div>
+<details class="exlastread" open><summary>📖 First read this (5 min) – everything on one page</summary>${LASTCHEAT}</details>
+<ol class="exlaststeps">${EXS_LAST.map(([m,t,why,ids])=>{const ok=ids.filter(id=>XS[id]);const all=ok.every(lastDone);return `<li class="${all?'done':''}"><div class="exlasth"><span class="exlastm">${all?'✅':m+' min'}</span><b>${H(t)}</b></div><p>${H(why)}</p><div class="exlastbtns">${ok.map(btn).join('')}</div></li>`;}).join('')}</ol>
+${nx?`<div class="actions"><button class="primary exgo" type="button" data-xs="${nx}">▶ Start / continue: ${H(XS[nx].sh.n)}</button></div>`:'<p><b>All done. 🎉 Read the box above once more – viel Erfolg!</b></p>'}
+<p class="hintline">About ${tot+5} minutes. Check each sheet, look at the corrections, then <b>Next →</b> takes you to the next one in this list.</p></section>`;}
 function vEx(){
   const n=PATHIDS.length,ok=PATHIDS.filter(xok).length,nx=xNext(),nfx=xFixN();
   const steps=PATH.map(([t,ids],i)=>`<div class="exstep"><h3><span class="exstepn">${i+1}</span> ${H(t)} <small>${ids.filter(xok).length} / ${ids.length}</small></h3><div class="exsheets">${ids.map(pathRow).join('')}</div></div>`).join('');
   const sec=(scope,title)=>`<h3 class="sectionhead" style="margin-top:18px">${title}</h3><div class="exgroups">${EXS_GROUPS.filter(g=>g.scope===scope).map(groupCard).join('')}</div>`;
-  return `<section class="panel exhero exsimple"><div class="eyebrow">📝 Midterm · step by step</div><h2>${nx?'Just press Continue':'Everything done 🎉'}</h2>
+  return vLast()+`<section class="panel exhero exsimple"><div class="eyebrow">📝 Midterm · step by step</div><h2>${nx?'Just press Continue':'Everything done 🎉'}</h2>
 <p class="exlead">One exercise after another, most important first. Fill it in, press <b>Check</b>, then <b>Next</b>. Already know one? Press <b>✓ I know this</b> and it is skipped.</p>
 <div class="expathbar"><div class="meter"><div style="width:${Math.round(100*ok/n)}%"></div></div><b>${ok} / ${n}</b></div>
 <div class="actions">${nx?`<button class="primary exgo" type="button" data-xs="${nx}">▶ Continue: ${H(XS[nx].sh.n)}</button>`:''}${nfx?`<button class="secondary" type="button" data-exgo="fix">✗ Redo my mistakes (${nfx})</button>`:''}</div>

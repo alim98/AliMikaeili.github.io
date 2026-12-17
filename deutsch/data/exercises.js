@@ -531,3 +531,17 @@ const EXS_PATH=[
 ['E-mails',['m2','m3','m11','m12']],
 ['If you still have time',['a5','c1','e8','pr1','pr4','w6','d1','z9']]
 ];
+
+/* ⏱ THE LAST HOUR before the midterm (17 Dec, ~16:30): from the weak spots in the learning log and what was not practised yet.
+   [minutes, title, the point to remember, sheet ids]. Shown at the top of 📚 Practise; a sheet counts as done when checked after LAST_FROM. */
+const LAST_FROM=Date.parse('2026-12-17T16:30:00+01:00');
+const EXS_LAST=[
+[12,'Nominativ & Akkusativ: der · ein · kein → den · einen · keinen','Not practised yet. Only der-words change in the Akkusativ.',['f3','f6','f4','d5']],
+[4,'nicht oder kein?','kein + noun (keine in the plural) · nicht for verbs, adjectives, gern.',['e4']],
+[10,'Writing the plural','Your weakest today: -innen, umlaut dots, no English -s, capital letter.',['p1','p9','p7']],
+[6,'Numbers','23 = dreiundzwanzig · sechzehn · siebzig · dreißig · sieben / drei.',['z2','z3','z4']],
+[6,'Countries & languages','aus der Schweiz · aus dem Iran · aus den USA · Spanien → Spanisch.',['l2','l3']],
+[4,'Verbs: sprechen, sein, arbeiten','du sprichst · er spricht · ihr seid · du arbeitest.',['b5','b6']],
+[7,'E-mail & form','Formal or informal: Anrede, Gruß, Sie / du. Fill the form for the person in the text, not for you.',['m2','m3','m8']],
+[3,'Personal pronouns','ich, du, er / sie / es, wir, ihr, sie / Sie.',['pr1']]
+];
