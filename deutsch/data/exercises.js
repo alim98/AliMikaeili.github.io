@@ -520,3 +520,14 @@ const EXS_GROUPS=[
 {id:'x3',n:'Alles gemischt',ref:'Lektion 1 + 2',t:'verbs',ins:'Lösen Sie die Aufgaben.',en:'10 questions from everything.',gen:'mix'}
 ]}
 ];
+
+/* 📚 Practise – the exam-day path (17 Dec): the steps shown first, in this order. Sheets that are not listed here
+   are under "All sheets by topic". [title, sheet ids] */
+const EXS_PATH=[
+['Verbs and word order',['b4','b5','b6','b7','c3','c4']],
+['Numbers and plural',['z2','z3','z4','z5','z7','p1','p2','p9','p7']],
+['Articles, Akkusativ, nicht / kein',['f3','f6','d5','e4','e5']],
+['Countries and languages',['l2','l3','l7']],
+['E-mails',['m2','m3','m11','m12']],
+['If you still have time',['a5','c1','e8','pr1','pr4','w6','d1','z9']]
+];

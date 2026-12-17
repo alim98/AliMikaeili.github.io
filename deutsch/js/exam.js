@@ -424,7 +424,7 @@ ${b.table?rTable(b,graded):`<div class="exitems">${b.items.map(it=>rItem(it,grad
 ${graded&&b.audio?`<details class="exwhy"><summary>Transcript</summary><p lang="de">${b.audio.map(H).join('<br>')}</p></details>`:''}</div>`;
 }
 const UMBAR=`<div class="umbar exum" aria-label="Type special letters">${['ä','ö','ü','ß','Ä','Ö','Ü'].map(c=>`<button type="button" data-ins="${c}" title="Type ${c}">${c}</button>`).join('')}<span class="umtip">click = type into the box you were writing in</span></div>`;
-const NAVH=()=>`<div class="exnav" role="group" aria-label="Midterm sections">${[['ex','📚 Exercises by topic'],['home','Overview'],['guide','📖 Cheat sheet'],['drill','🎯 Quick drill'],['mock',M?'📝 Mock exam (running)':'📝 Mock exam']].map(([k,l])=>`<button type="button" data-exv="${k}" aria-pressed="${VIEW===k||(k==='ex'&&(VIEW==='extopic'||VIEW==='sheet'))||(k==='drill'&&VIEW==='dsum')||(k==='mock'&&VIEW==='result')}">${l}</button>`).join('')}</div>`;
+const NAVH=()=>`<div class="exnav" role="group" aria-label="Midterm sections">${[['ex','📚 Practise'],['guide','📖 Cheat sheet'],['home','Overview'],['drill','🎯 Quick drill'],['mock',M?'📝 Mock exam (running)':'📝 Mock exam']].filter(([k])=>k==='ex'||k==='guide'||VIEW===k||(k==='drill'&&(VIEW==='dsum'||VIEW==='drill'))||(k==='mock'&&(VIEW==='result'||M))).map(([k,l])=>`<button type="button" data-exv="${k}" aria-pressed="${VIEW===k||(k==='ex'&&(VIEW==='extopic'||VIEW==='sheet'))||(k==='drill'&&VIEW==='dsum')||(k==='mock'&&VIEW==='result')}">${l}</button>`).join('')}</div>`;
 
 function render(){
   const r=root();if(!r)return;BLK={};ITM={};
@@ -503,32 +503,44 @@ ${wrong.length?`<h3 class="sectionhead" style="margin-top:14px">To remember</h3>
 /* 📚 exercises by topic */
 let XGK=null,X=null;   // the topic being shown, the sheet being worked on {id, sh, g, blocks, checked, res, only, got, max}
 const xdone=id=>!!(S.ex[id]&&S.ex[id].n);
+const xknown=id=>!!(S.ex[id]&&S.ex[id].k);          // “✓ I know this”: skipped by Continue / Next / Home
+const xok=id=>xdone(id)||xknown(id);
 const xbest=id=>S.ex[id]&&S.ex[id].n?S.ex[id].b:null;
-function xNext(){const nd=XMAIN.find(id=>!xdone(id));if(nd)return nd;return XMAIN.filter(id=>!XS[id].sh.gen&&xbest(id)<90).sort((a,b)=>xbest(a)-xbest(b))[0]||null;}
-const xFix=()=>XORDER.filter(id=>!XS[id].sh.gen&&S.ex[id]&&S.ex[id].w&&S.ex[id].w.length);
+const PATH=EXS_PATH.map(([t,ids])=>[t,ids.filter(id=>XS[id])]),PATHIDS=PATH.flatMap(p=>p[1]);
+function xNext(){const p=PATHIDS.find(id=>!xok(id));if(p)return p;const nd=XMAIN.find(id=>!xok(id));if(nd)return nd;
+  return XMAIN.filter(id=>!xknown(id)&&!XS[id].sh.gen&&xbest(id)<90).sort((a,b)=>xbest(a)-xbest(b))[0]||null;}
+function nextAfter(id){const L=PATHIDS.includes(id)?PATHIDS:XORDER,i=L.indexOf(id);return L.slice(i+1).find(x=>!xok(x))||(L===PATHIDS?xNext():L.slice(i+1).find(x=>!xknown(x)))||null;}
+function setKnown(id,on){const st=S.ex[id]||(S.ex[id]={b:0,l:0,n:0,ts:0,w:[]});st.k=!!on;if(on)st.w=[];save();
+  try{LOG.add({section:'exam',action:on?'archive':'restore',mode:'exercise',item:'sheet:'+id,label:XS[id].sh.n});}catch(e){}}
+const xFix=()=>XORDER.filter(id=>!xknown(id)&&!XS[id].sh.gen&&S.ex[id]&&S.ex[id].w&&S.ex[id].w.length);
 const xFixN=()=>xFix().reduce((n,id)=>n+S.ex[id].w.length,0);
 const COUNT={};function xCount(sh){if(sh.gen)return 0;if(COUNT[sh.id]==null)COUNT[sh.id]=buildSheet(sh).reduce((n,b)=>n+b.items.length,0);return COUNT[sh.id];}
 function dateRow(){const dl=daysLeft();return `<div class="exdate"><label for="exDate">Exam date:</label> <input type="date" id="exDate" value="${H(S.date)}"> <span>${dl==null?'set it to see a countdown':dl>1?`<b>${dl} days</b> left`:dl===1?'<b>tomorrow!</b>':dl===0?'<b>today – viel Erfolg!</b>':'is over'}</span></div>`;}
-function groupCard(g){const n=g.sheets.length,done=g.sheets.filter(s=>xdone(s.id)).length,good=g.sheets.filter(s=>xbest(s.id)>=90).length;
+function groupCard(g){const n=g.sheets.length,done=g.sheets.filter(s=>xok(s.id)).length,good=g.sheets.filter(s=>xbest(s.id)>=90||xknown(s.id)).length;
   return `<button type="button" class="exgcard ${!done?'':good===n?'good':done===n?'mid':'part'}" data-exg="${g.k}"><span class="exgi" aria-hidden="true">${g.i}</span><span class="exgt"><b lang="de">${H(g.n)}</b><small>${H(g.en)}</small></span>
 <div class="meter"><div style="width:${Math.round(100*good/n)}%"></div></div><span class="extm">${done} / ${n} sheets done${good?` · ${good} at 90 %+`:''}</span></button>`;}
+function knowBtn(id){const k=xknown(id);return `<button type="button" class="exknow${k?' on':''}" data-xk="${id}" aria-pressed="${k}" title="${k?'Bring it back into practice':'You know this already: it is skipped'}">${k?'↩ Practise again':'✓ I know this'}</button>`;}
+function pathRow(id){const {sh,g}=XS[id],k=xknown(id),b=xbest(id),st=S.ex[id],w=st&&st.w&&!k?st.w.length:0,cls=k?'known':b==null?'':b>=90?'good':b>=70?'mid':'low';
+  return `<div class="exsrow ${cls}"><span class="expic" aria-hidden="true">${k?'✓':b==null?'○':b>=90?'✓':'◐'}</span><button type="button" class="exsmain" data-xs="${id}"><span class="exsn" lang="de">${H(sh.n)}</span><small>${g.i} ${H(g.n)}${w?` · <b class="exbad">✗ ${w} to fix</b>`:''}</small></button>
+<span class="exsst">${k?'<small>known</small>':b==null?'':`<b>${b} %</b>`}</span>${knowBtn(id)}</div>`;}
 function vEx(){
-  const done=XMAIN.filter(xdone).length,good=XMAIN.filter(id=>xbest(id)>=90).length,nx=xNext(),nfx=xFixN();
-  const sec=(scope,title,sub)=>`<section class="panel expanel"><h2 class="sectionhead">${title}</h2>${sub?`<p class="hintline">${sub}</p>`:''}<div class="exgroups">${EXS_GROUPS.filter(g=>g.scope===scope).map(groupCard).join('')}</div></section>`;
-  return `<section class="panel exhero"><div class="exhh"><div><div class="eyebrow">📚 Midterm · exercises by topic · Kurs DaF A1, Lektion 1 + 2</div><h2>Practise everything, topic by topic</h2>
-<p class="exlead">A sheet for every exercise of Lektion 1 and 2 (with its page in your book) and for the topics your class named for the midterm. Fill in a sheet, press <b>Check</b>, and you see what is right, the correct answer and the rule. Then repeat only what you got wrong.</p>${dateRow()}</div>
-<div class="expred" title="Sheets done (without the extras and the mixed review)"><div class="v">${done}<small> / ${XMAIN.length}</small></div><div class="l">sheets done</div><small>${good} at 90 % or more</small></div></div>
-<div class="actions">${nx?`<button class="primary" type="button" data-xs="${nx}">▶ ${xdone(nx)?'Improve':'Next'}: ${H(XS[nx].sh.n)}</button>`:''}${nfx?`<button class="secondary" type="button" data-exgo="fix">✗ Redo my mistakes (${nfx})</button>`:''}<button class="secondary" type="button" data-exgo="guide">📖 Cheat sheet</button></div></section>
-${sec('exam','🎯 The topics your class named for the midterm','Lektion 1 + 2 · counting · singular and plural · countries and languages · writing an e-mail like in class · and the question about ich / du in Nominativ, Akkusativ, Dativ.')}
-${sec('L1','📘 Lektion 1 · Herzlich willkommen! <small class="exsmall">book pages 17–24</small>','Every exercise of the lesson, in the order of the book.')}
-${sec('L2','📗 Lektion 2 · Studium und Freizeit <small class="exsmall">book pages 25–32</small>','Every exercise of the lesson, in the order of the book.')}
-${sec('more','➕ Reading, listening, words and mixed review','')}`;
+  const n=PATHIDS.length,ok=PATHIDS.filter(xok).length,nx=xNext(),nfx=xFixN();
+  const steps=PATH.map(([t,ids],i)=>`<div class="exstep"><h3><span class="exstepn">${i+1}</span> ${H(t)} <small>${ids.filter(xok).length} / ${ids.length}</small></h3><div class="exsheets">${ids.map(pathRow).join('')}</div></div>`).join('');
+  const sec=(scope,title)=>`<h3 class="sectionhead" style="margin-top:18px">${title}</h3><div class="exgroups">${EXS_GROUPS.filter(g=>g.scope===scope).map(groupCard).join('')}</div>`;
+  return `<section class="panel exhero exsimple"><div class="eyebrow">📝 Midterm · step by step</div><h2>${nx?'Just press Continue':'Everything done 🎉'}</h2>
+<p class="exlead">One exercise after another, most important first. Fill it in, press <b>Check</b>, then <b>Next</b>. Already know one? Press <b>✓ I know this</b> and it is skipped.</p>
+<div class="expathbar"><div class="meter"><div style="width:${Math.round(100*ok/n)}%"></div></div><b>${ok} / ${n}</b></div>
+<div class="actions">${nx?`<button class="primary exgo" type="button" data-xs="${nx}">▶ Continue: ${H(XS[nx].sh.n)}</button>`:''}${nfx?`<button class="secondary" type="button" data-exgo="fix">✗ Redo my mistakes (${nfx})</button>`:''}</div>
+<p class="hintline" style="margin:12px 0 0">First time here? <button type="button" class="linkbutton" data-exgo="guide">Read the 20 traps first (5 min) →</button></p></section>
+<section class="panel expanel">${steps}</section>
+<details class="panel expanel exall"><summary>All ${XORDER.length} sheets, by topic and by book page</summary>${sec('exam','The topics your class named')}${sec('L1','Lektion 1 · book pages 17–24')}${sec('L2','Lektion 2 · book pages 25–32')}${sec('more','Reading, listening, words, mixed')}</details>
+<p class="hintline exmore">More: <button type="button" class="linkbutton" data-exv="home">Overview &amp; predicted score</button> · <button type="button" class="linkbutton" data-exv="drill">Quick drill</button> · <button type="button" class="linkbutton" data-exv="mock">Mock exam</button></p>`;
 }
-function sheetRow(sh,i){const st=S.ex[sh.id],b=xbest(sh.id),w=st&&st.w?st.w.length:0,cls=b==null?'':b>=90?'good':b>=70?'mid':'low',n=xCount(sh);
+function sheetRow(sh,i){const st=S.ex[sh.id],b=xbest(sh.id),w=st&&st.w?st.w.length:0,cls=xknown(sh.id)?'known':b==null?'':b>=90?'good':b>=70?'mid':'low',n=xCount(sh);
   return `<div class="exsrow ${cls}"><span class="exsnum">${i+1}</span><button type="button" class="exsmain" data-xs="${sh.id}"><span class="exsn" lang="de">${H(sh.n)}</span><small>${sh.ref?'📘 '+H(sh.ref)+' · ':''}${sh.gen?'new questions every time':sh.write?'writing':n+' questions'}${sh.extra?' · <b>extra</b>':''}</small></button>
-<span class="exsst">${b==null?'<span class="exnew">new</span>':`<b>${b} %</b>${st.n>1?` <small>· ${st.n}×</small>`:''}`}</span>${w?`<button type="button" class="linkbutton exfixb" data-xw="${sh.id}" title="Only the questions you got wrong last time">✗ ${w} to fix</button>`:''}</div>`;}
-function vExTopic(){const g=XG[XGK];if(!g)return vEx();const nx=g.sheets.find(s=>!xdone(s.id)&&!s.extra)||g.sheets.find(s=>!xdone(s.id));
-  return `<section class="panel expanel"><div class="meta"><button type="button" class="linkbutton" data-exv="ex">← All topics</button></div>
+<span class="exsst">${xknown(sh.id)?'<small>known</small>':b==null?'<span class="exnew">new</span>':`<b>${b} %</b>${st.n>1?` <small>· ${st.n}×</small>`:''}`}</span>${w&&!xknown(sh.id)?`<button type="button" class="linkbutton exfixb" data-xw="${sh.id}" title="Only the questions you got wrong last time">✗ ${w} to fix</button>`:''}${knowBtn(sh.id)}</div>`;}
+function vExTopic(){const g=XG[XGK];if(!g)return vEx();const nx=g.sheets.find(s=>!xok(s.id)&&!s.extra)||g.sheets.find(s=>!xok(s.id));
+  return `<section class="panel expanel"><div class="meta"><button type="button" class="linkbutton" data-exv="ex">← 📚 Practise</button></div>
 <h2><span aria-hidden="true">${g.i}</span> <span lang="de">${H(g.n)}</span></h2><p class="exlead">${H(g.en)}</p>${g.note?`<div class="exgnote">${g.note}</div>`:''}
 ${nx?`<div class="actions" style="margin-top:4px"><button class="primary" type="button" data-xs="${nx.id}">▶ ${H(nx.n)}</button></div>`:''}
 <div class="exsheets">${g.sheets.map(sheetRow).join('')}</div></section>`;}
@@ -556,17 +568,17 @@ function xCheck(){
   st.ts=Date.now();save();render();setTimeout(()=>{const e=byId('exScore');if(e)e.scrollIntoView({block:'center'});},30);
 }
 function vSheet(){
-  const {sh,g}=X,pos=g.sheets.indexOf(sh)+1,next=XORDER[XORDER.indexOf(X.id)+1];let num=0,html='';
+  const {sh,g}=X,inPath=PATHIDS.includes(X.id),pos=inPath?PATHIDS.indexOf(X.id)+1:g.sheets.indexOf(sh)+1,of=inPath?PATHIDS.length:g.sheets.length,next=nextAfter(X.id);let num=0,html='';
   X.blocks.forEach(b=>{html+=rBlock(b,X.checked?X.res:null,'exercise',b.table?null:num);if(!b.table)num+=b.items.length;});
   const its=X.blocks.flatMap(b=>b.items),pc=X.checked&&X.max?Math.round(100*X.got/X.max):0,wrong=X.checked?its.filter(it=>X.res[it.uid].res!=='correct').length:0;
   const ins=sh.ins||(sh.write?'Schreiben Sie einen Text.':T[sh.t].ins),en=sh.en||(sh.write?'Write the text. It is marked automatically (content and language) – then compare it with the model text.':T[sh.t].en);
-  return `<section class="panel exsheet"><div class="meta"><button type="button" class="linkbutton" data-exg="${g.k}">← <span aria-hidden="true">${g.i}</span> ${H(g.n)}</button><div class="meta-right"><span class="pill">${pos} / ${g.sheets.length}</span>${sh.ref?`<span class="pill" title="Where this is in your book (Kurs DaF A1)">📘 ${H(sh.ref)}</span>`:''}${sh.extra?'<span class="pill">extra</span>':''}</div></div>
+  return `<section class="panel exsheet"><div class="meta">${inPath?`<button type="button" class="linkbutton" data-exv="ex">← 📚 Practise</button>`:`<button type="button" class="linkbutton" data-exg="${g.k}">← <span aria-hidden="true">${g.i}</span> ${H(g.n)}</button>`}<div class="meta-right"><span class="pill">${pos} / ${of}</span>${sh.ref?`<span class="pill" title="Where this is in your book (Kurs DaF A1)">📘 ${H(sh.ref)}</span>`:''}${sh.extra?'<span class="pill">extra</span>':''}</div></div>
 <h2 lang="de">${H(sh.n)}${X.only?' <small>· only the ones you got wrong</small>':''}</h2>
 <div class="exins"><b lang="de">${H(ins)}</b> <small>${H(en)}</small></div>
 ${X.checked?`<div class="exscore ${pc>=90?'good':pc>=70?'mid':'low'}" id="exScore"><b>${pc>=90?'🏆':pc>=70?'👍':'💪'} ${fmtP(X.got)} / ${fmtP(X.max)} points · ${pc} %</b><span>${wrong?`${wrong} to look at again – the right answers and the rules are below.`:'Everything right!'}</span></div>`:''}
 ${html}
-<div class="actions">${X.checked?`${wrong?`<button class="secondary" type="button" data-xgo="wrong">✗ Only the ${wrong} I got wrong</button>`:''}<button class="secondary" type="button" data-xgo="again">↻ ${sh.gen?'New questions':'Whole sheet again'}</button>${next?`<button class="primary next" type="button" id="exNext" data-xs="${next}">Next sheet →</button>`:`<button class="primary" type="button" data-exv="ex">All topics</button>`}`
-  :`<button class="secondary" type="button" data-exg="${g.k}">Back</button><button class="primary" type="button" data-xgo="check">Check</button>`}</div>
+<div class="actions">${X.checked?`${wrong?`<button class="secondary" type="button" data-xgo="wrong">✗ Only the ${wrong} I got wrong</button>`:''}<button class="secondary" type="button" data-xgo="again">↻ ${sh.gen?'New questions':'Whole sheet again'}</button>${next?`<button class="primary next" type="button" id="exNext" data-xs="${next}">Next →</button>`:`<button class="primary" type="button" data-exv="ex">📚 Practise</button>`}`
+  :`${xknown(X.id)?knowBtn(X.id):`<button class="secondary" type="button" data-xknext="${X.id}" title="You know this already: it is skipped from now on">✓ I know this – skip</button>`}<button class="primary" type="button" data-xgo="check">Check</button>`}</div>
 <div class="kbd">${X.checked?'Enter = next sheet':'Enter = next box · '+(its.some(i=>i.kind==='write')?'in the text box: ':'')+'Ctrl/⌘ + Enter = check'}</div></section>${UMBAR}`;
 }
 
@@ -652,6 +664,8 @@ function wire(){
     if(t.dataset.exdrill){startDrill(t.dataset.exdrill);window.scrollTo(0,Math.min(window.scrollY,r.offsetTop-80));return;}
     if(t.dataset.exg){XGK=t.dataset.exg;VIEW='extopic';render();toTop();return;}
     if(t.dataset.xs){openSheet(t.dataset.xs);return;}
+    if(t.dataset.xk){const id=t.dataset.xk,on=!xknown(id);setKnown(id,on);if(on)toast('✓ Marked as known – it is skipped. “↩ Practise again” brings it back.');render();return;}
+    if(t.dataset.xknext){const id=t.dataset.xknext;setKnown(id,true);toast('✓ Marked as known – skipped.');const n=nextAfter(id);if(n)openSheet(n);else{VIEW='ex';render();toTop();}return;}
     if(t.dataset.xw){openSheet(t.dataset.xw,true);return;}
     if(t.dataset.xgo){const g=t.dataset.xgo;if(g==='check')xCheck();else if(g==='again')openSheet(X.id);else if(g==='wrong')retryWrong();return;}
     if(t.dataset.playi){const it=ITM[t.dataset.playi];if(it&&it.audio){const L=it.audio.slice();let i=0;const nx=()=>{if(i<L.length)speak(L[i++],()=>setTimeout(nx,400));};nx();}return;}

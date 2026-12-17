@@ -223,3 +223,26 @@ input.ex-wrong,textarea.ex-wrong{border-color:#efbcc5;background:var(--exbadbg)}
 }
 #tabExam .exhero .actions .secondary,#tabExam .exsheet .actions .secondary{flex:0 1 auto}
 #tabExam .exsheet .actions .primary{flex:1;min-width:140px}
+/* 📚 Practise path (17 Dec): one list, “I know this” */
+.exsimple h2{font-size:26px}
+.expathbar{display:flex;align-items:center;gap:12px;margin:10px 0 2px;max-width:520px}
+.expathbar .meter{flex:1;height:10px;min-width:0}
+.expathbar .meter>div{background:#2fa37a}
+.expathbar b{font-size:14px;color:#41526d;white-space:nowrap}
+#tabExam .exsimple .actions .primary.exgo{flex:0 1 auto;font-size:17px;padding:14px 22px}
+.exstep{margin:4px 0 18px}
+.exstep h3{display:flex;align-items:center;gap:10px;font-size:16px;margin:0 0 4px}
+.exstep h3 small{font-size:12px;color:var(--muted);font-weight:700}
+.exstepn{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#234eae;color:#fff;font-size:13px;font-weight:800}
+.exstep .exsheets{margin-top:8px}
+.expic{flex:none;width:24px;text-align:center;font-weight:800;color:#8a97b2}
+.exsrow.good .expic,.exsrow.known .expic{color:#2fa37a}
+.exsrow.known{background:#f6faf8;border-left-color:#9fd8bd}
+.exsrow.known .exsn{color:#6b7a99;font-weight:700}
+.exknow{flex:none;border:1.5px solid #cfe7da;background:#fff;color:#137c5a;border-radius:9px;padding:5px 10px;font-weight:800;font-size:12.5px;white-space:nowrap}
+.exknow:hover{background:#eefaf3}
+.exknow.on{border-color:#dfe5f0;color:#6b7a99}
+.exbad{color:var(--exbad)}
+.exall>summary{cursor:pointer;font-weight:800;font-size:15px;color:#234eae}
+.exmore{text-align:center;margin-top:4px}
+@media(max-width:560px){.exknow{margin-left:34px}}
