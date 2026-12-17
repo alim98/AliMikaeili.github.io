@@ -534,7 +534,7 @@ function vEx(){
 <p class="hintline" style="margin:12px 0 0">First time here? <button type="button" class="linkbutton" data-exgo="guide">Read the 20 traps first (5 min) →</button></p></section>
 <section class="panel expanel">${steps}</section>
 <details class="panel expanel exall"><summary>All ${XORDER.length} sheets, by topic and by book page</summary>${sec('exam','The topics your class named')}${sec('L1','Lektion 1 · book pages 17–24')}${sec('L2','Lektion 2 · book pages 25–32')}${sec('more','Reading, listening, words, mixed')}</details>
-<p class="hintline exmore">More: <button type="button" class="linkbutton" data-exgo="plural">👥 Plural trainer: only the midterm nouns</button> · <button type="button" class="linkbutton" data-exv="home">Overview &amp; predicted score</button> · <button type="button" class="linkbutton" data-exv="drill">Quick drill</button> · <button type="button" class="linkbutton" data-exv="mock">Mock exam</button></p>`;
+<p class="hintline exmore">More: <button type="button" class="linkbutton" data-exgo="plural">👥 Plural: only the midterm nouns</button> · <button type="button" class="linkbutton" data-exgo="gender">🎨 der · die · das: only the midterm nouns</button> · <button type="button" class="linkbutton" data-exv="home">Overview &amp; predicted score</button> · <button type="button" class="linkbutton" data-exv="drill">Quick drill</button> · <button type="button" class="linkbutton" data-exv="mock">Mock exam</button></p>`;
 }
 function sheetRow(sh,i){const st=S.ex[sh.id],b=xbest(sh.id),w=st&&st.w?st.w.length:0,cls=xknown(sh.id)?'known':b==null?'':b>=90?'good':b>=70?'mid':'low',n=xCount(sh);
   return `<div class="exsrow ${cls}"><span class="exsnum">${i+1}</span><button type="button" class="exsmain" data-xs="${sh.id}"><span class="exsn" lang="de">${H(sh.n)}</span><small>${sh.ref?'📘 '+H(sh.ref)+' · ':''}${sh.gen?'new questions every time':sh.write?'writing':n+' questions'}${sh.extra?' · <b>extra</b>':''}</small></button>
@@ -671,7 +671,7 @@ function wire(){
     if(t.dataset.playi){const it=ITM[t.dataset.playi];if(it&&it.audio){const L=it.audio.slice();let i=0;const nx=()=>{if(i<L.length)speak(L[i++],()=>setTimeout(nx,400));};nx();}return;}
     if(t.dataset.exgo){const g=t.dataset.exgo;
       if(g==='mock'){VIEW='mock';render();if(M)startTimer();}else if(g==='weak')startDrill('weak');else if(g==='guide'){VIEW='guide';render();}
-      else if(g==='ex'){VIEW='ex';render();}else if(g==='plural'){setTab('plural');pSetFilter('exam');}else if(g==='fix'){const f=xFix();if(f.length)openSheet(f[0],true);}
+      else if(g==='ex'){VIEW='ex';render();}else if(g==='plural'){setTab('plural');pSetFilter('exam');}else if(g==='gender'){setTab('gender');setGFilter('exam');}else if(g==='fix'){const f=xFix();if(f.length)openSheet(f[0],true);}
       else if(g==='startmock')startMock();else if(g==='submit')submitMock(false);else if(g==='newmock'){RES=null;VIEW='mock';render();}
       else if(g==='cancelmock'){if(confirm('Cancel this mock exam? Your answers in it are not marked or saved.')){M=null;clearInterval(timer);saveDraft();VIEW='home';render();}}
       return;}

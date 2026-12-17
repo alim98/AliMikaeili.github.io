@@ -4,7 +4,8 @@
      G_PLURAL  nouns in the vocabulary that are plurals (always "die")
      VIRR      verbs with fully irregular present tense: [ich, du, er/sie/es, wir, ihr, sie/Sie]
      PLURALS   singular → plural for the 👥 Plural trainer (at the end of this file)
-     PL_EXAM   the 📝 midterm nouns (book Lektion 1 + 2) for the 👥 Plural trainer's “📝 Midterm” choice
+     PL_EXAM   the 📝 midterm nouns (book Lektion 1 + 2) for the “📝 Midterm” choice in 👥 Plural and 🎨 der · die · das
+     G_EXAM    more 📝 midterm nouns for 🎨 der · die · das only (no plural: das Studium, die Musik …; countries: die Schweiz, der Iran …)
      VCHG      stem-changing verbs: infinitive → changed stem used for du and er/sie/es
                (sprechen → sprich → du sprichst, er spricht)
 */
@@ -55,4 +56,12 @@ const PL_EXAM=[
 'der Job','der Buddy','der Erstsemester','die Party','der Tipp','das Problem','das Hobby','der Film','die Serie','die Zeitschrift','das Buch','die Sportart',
 'der Sportkurs','das Team','der Ball','die Gitarre','das Keyboard','der Computer','der Laptop','die Tasche','das Surfboard','die Anzeige','das Programm','das Handy',
 'der Kollege','die Kollegin','die Aktivität','der Park','das Heft','der Stift'
+];
+/* 📝 MIDTERM nouns for 🎨 der · die · das that have no plural in PLURALS: nouns of Lektion 1 + 2 without a plural (study subjects,
+   free time) and the countries with an article. [singular with article, English (used when there is no vocabulary card), 'land' = a country] */
+const G_EXAM=[
+['das Studium','studies'],['die Medizin','medicine'],['die Informatik','computer science'],['die Biologie','biology'],['die Chemie','chemistry'],['die Physik','physics'],
+['die Architektur','architecture'],['die Wirtschaft','economics'],['die Germanistik','German studies'],['die Musik','music'],['der Sport','sport'],['der Fußball','football'],
+['die Freizeit','free time'],['das Schach','chess'],['die Salsa','salsa (dance)'],['das Alphabet','alphabet'],
+['die Schweiz','Switzerland','land'],['die Türkei','Turkey','land'],['der Iran','Iran','land'],['die USA','the USA (plural: aus den USA)','land'],['die Niederlande','the Netherlands (plural: aus den Niederlanden)','land']
 ];
